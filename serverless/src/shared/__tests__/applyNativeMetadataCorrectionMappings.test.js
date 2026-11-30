@@ -514,6 +514,18 @@ describe('when running the metadata correction workflow end to end', () => {
               )
             }))
           })
+
+          test('should rename the controlled science hierarchy while preserving DetailedVariable', () => {
+            const { correctedMetadata } = vi.mocked(writeCorrectedMetadataToCmr).mock.calls.at(0).at(0)
+            const [actualKeyword] = JSON.parse(correctedMetadata).ScienceKeywords
+            const [originalKeyword] = translatedUmmRecord.ScienceKeywords
+            const [expectedKeyword] = readJsonFixture('metadata-correction.umm.after.json').ScienceKeywords
+
+            expect(actualKeyword).toEqual(expectedKeyword)
+            expect(actualKeyword.VariableLevel3).not.toBe(originalKeyword.VariableLevel3)
+            expect(originalKeyword.DetailedVariable).toBeTruthy()
+            expect(actualKeyword.DetailedVariable).toBe(originalKeyword.DetailedVariable)
+          })
         })
 
         describe('when the metadata-correction service processes the DIF10 collection', () => {

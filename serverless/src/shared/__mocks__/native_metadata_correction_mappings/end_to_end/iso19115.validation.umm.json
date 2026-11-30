@@ -11,7 +11,8 @@
       "Category": "CONTINENT",
       "Type": "NORTH AMERICA",
       "Subregion1": "CANADA",
-      "Subregion2": "ALBERTA"
+      "Subregion2": "ALBERTA",
+      "DetailedLocation": "LOCAL FIELD STATION"
     }
   ],
   "Platforms": [

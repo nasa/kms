@@ -6,7 +6,8 @@
       "Term": "ATMOSPHERIC TEMPERATURE",
       "VariableLevel1": "UPPER AIR TEMPERATURE",
       "VariableLevel2": "BOUNDARY LAYER TEMPERATURE",
-      "VariableLevel3": "BOUNDARY LAYER TEMPERATURE PROFILES"
+      "VariableLevel3": "BOUNDARY LAYER TEMPERATURE PROFILES",
+      "DetailedVariable": "Sub-skin Sea Surface Temperature"
     }
   ],
   "Platforms": [

@@ -65,6 +65,65 @@ describe('when validating collection UMM-C against the published Redis cache', (
     })
   })
 
+  test('should validate the controlled science hierarchy without looking up DetailedVariable', async () => {
+    const fullPath = 'EARTH SCIENCE > OCEANS > OCEAN TEMPERATURE > SEA SURFACE TEMPERATURE >  >  > '
+    const cacheKey = createExpectedPublishedFullPathKey({
+      scheme: 'sciencekeywords',
+      fullPath
+    })
+    vi.mocked(getCachedJsonResponse).mockImplementation(async (request) => (
+      request.cacheKey === cacheKey
+        ? createCachedResponse({
+          uuid: 'bd24a9a9-7d52-4c29-b2a0-6cefd216ae78',
+          fullPath
+        })
+        : undefined
+    ))
+
+    const umm = {
+      ScienceKeywords: [{
+        Category: 'EARTH SCIENCE',
+        Topic: 'OCEANS',
+        Term: 'OCEAN TEMPERATURE',
+        VariableLevel1: 'SEA SURFACE TEMPERATURE',
+        DetailedVariable: 'Sub-skin Sea Surface Temperature'
+      }]
+    }
+    const originalMetadata = structuredClone(umm)
+    const result = await validateCmrCollectionUmm({ umm })
+
+    expect(result.status).toBe(200)
+    expect(result.errors).toEqual([])
+    expect(getCachedJsonResponse).toHaveBeenCalledTimes(1)
+    expect(getCachedJsonResponse).toHaveBeenCalledWith({
+      cacheKey,
+      entityLabel: 'Published Concept by fullPath'
+    })
+
+    expect(umm).toEqual(originalMetadata)
+  })
+
+  test('should still reject an unpublished science hierarchy when DetailedVariable is present', async () => {
+    vi.mocked(getCachedJsonResponse).mockResolvedValue(undefined)
+
+    const result = await validateCmrCollectionUmm({
+      umm: {
+        ScienceKeywords: [{
+          Category: 'EARTH SCIENCE',
+          Topic: 'OCEANS',
+          Term: 'UNKNOWN TERM',
+          DetailedVariable: 'Sub-skin Sea Surface Temperature'
+        }]
+      }
+    })
+
+    expect(result.status).toBe(400)
+    expect(result.errors).toEqual([{
+      path: ['ScienceKeywords', 0],
+      errors: ['Science keyword was not a valid keyword combination.']
+    }])
+  })
+
   test('should produce the correct Redis cache key for platforms', async () => {
     vi.mocked(getCachedJsonResponse).mockResolvedValue(createCachedResponse({
       uuid: 'platform-uuid',

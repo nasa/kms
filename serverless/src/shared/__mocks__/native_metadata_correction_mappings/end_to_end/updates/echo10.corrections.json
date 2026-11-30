@@ -53,7 +53,7 @@
         "VariableLevel1": "SNOW WATER EQUIVALENT",
         "VariableLevel2": "SNOW ICE TEST",
         "VariableLevel3": "WATER ICE TEST",
-        "DetailedVariable": "RAIN"
+        "DetailedVariable": ""
       },
       "newKeywordObject": {
         "Category": "EARTH SCIENCE_CHANGED",
@@ -62,7 +62,7 @@
         "VariableLevel1": "SNOW WATER EQUIVALENT_CHANGED",
         "VariableLevel2": "SNOW ICE TEST_CHANGED",
         "VariableLevel3": "WATER ICE TEST_CHANGED",
-        "DetailedVariable": "RAIN_CHANGED"
+        "DetailedVariable": ""
       }
     },
     {

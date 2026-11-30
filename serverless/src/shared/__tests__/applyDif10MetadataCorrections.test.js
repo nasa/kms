@@ -4479,6 +4479,39 @@ const mockSimpleDif10Xml = `<DIF>
 </DIF>`
 
 describe('when applying science keyword DIF10 corrections', () => {
+  test('should rename the controlled hierarchy without matching or replacing Detailed_Variable', async () => {
+    const result = await applyDif10MetadataCorrections({
+      metadataPayload: '<DIF><Science_Keywords><Category>EARTH SCIENCE</Category>'
+        + '<Topic>OCEANS</Topic><Term>OCEAN TEMPERATURE</Term>'
+        + '<Variable_Level_1>SEA SURFACE TEMPERATURE</Variable_Level_1>'
+        + '<Detailed_Variable>Sub-skin Sea Surface Temperature</Detailed_Variable>'
+        + '</Science_Keywords></DIF>',
+      corrections: [{
+        scheme: 'sciencekeywords',
+        action: 'replace',
+        oldKeywordObject: {
+          Category: 'EARTH SCIENCE',
+          Topic: 'OCEANS',
+          Term: 'OCEAN TEMPERATURE',
+          VariableLevel1: 'SEA SURFACE TEMPERATURE',
+          DetailedVariable: ''
+        },
+        newKeywordObject: {
+          Category: 'EARTH SCIENCE',
+          Topic: 'OCEANS',
+          Term: 'OCEAN TEMPERATURE',
+          VariableLevel1: 'SEA SURFACE TEMPERATURE_CHANGED',
+          DetailedVariable: 'MUST NOT REPLACE FREE TEXT'
+        }
+      }]
+    })
+
+    expect(result.correctionCount).toBe(1)
+    expect(result.correctedMetadata).toContain('<Variable_Level_1>SEA SURFACE TEMPERATURE_CHANGED</Variable_Level_1>')
+    expect(result.correctedMetadata).toContain('<Detailed_Variable>Sub-skin Sea Surface Temperature</Detailed_Variable>')
+    expect(result.correctedMetadata).not.toContain('MUST NOT REPLACE FREE TEXT')
+  })
+
   test('should apply science keyword renaming correction (same hierarchy, different name)', async () => {
     const result = await applyDif10MetadataCorrections({
       collectionConceptId: 'C1',

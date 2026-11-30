@@ -841,7 +841,7 @@ describe('when applying providers ISO-19115 corrections', () => {
     expect(updatedXml).not.toContain('EARTH SCIENCE &gt; BIOSPHERE &gt; NONE')
   })
 
-  test('should use NONE for missing levels before a populated science keyword level', () => {
+  test('should not add uncontrolled DetailedVariable text from a correction', () => {
     const editor = new Iso19115MetadataPathEditor(mockIso19115)
     const correction = {
       scheme: 'sciencekeywords',
@@ -866,9 +866,42 @@ describe('when applying providers ISO-19115 corrections', () => {
     const success = config(editor, correction)
 
     expect(success).toBe(true)
+    expect(editor.serialize()).toContain('EARTH SCIENCE &gt; BIOSPHERE')
+    expect(editor.serialize()).not.toContain('CHLOROPHYLL')
+  })
+
+  test('should preserve native DetailedVariable and use NONE for preceding missing levels', () => {
+    const editor = new Iso19115MetadataPathEditor(`
+      <gmi:MI_Metadata xmlns:gmi="http://www.isotc211.org/2005/gmi"
+        xmlns:gmd="http://www.isotc211.org/2005/gmd" xmlns:gco="http://www.isotc211.org/2005/gco">
+        <gmd:descriptiveKeywords><gmd:MD_Keywords>
+          <gmd:keyword><gco:CharacterString>EARTH SCIENCE &gt; ATMOSPHERE &gt; AEROSOLS &gt;  &gt;  &gt;  &gt; CHLOROPHYLL</gco:CharacterString></gmd:keyword>
+          <gmd:type><gmd:MD_KeywordTypeCode codeListValue="theme">theme</gmd:MD_KeywordTypeCode></gmd:type>
+        </gmd:MD_Keywords></gmd:descriptiveKeywords>
+      </gmi:MI_Metadata>
+    `)
+
+    const success = ISO_19115_SCHEME_EDITORS.sciencekeywords(editor, {
+      scheme: 'sciencekeywords',
+      action: 'replace',
+      oldKeywordObject: {
+        Category: 'EARTH SCIENCE',
+        Topic: 'ATMOSPHERE',
+        Term: 'AEROSOLS'
+      },
+      newKeywordObject: {
+        Category: 'EARTH SCIENCE',
+        Topic: 'BIOSPHERE',
+        DetailedVariable: 'MUST NOT REPLACE FREE TEXT'
+      }
+    })
+
+    expect(success).toBe(true)
     expect(editor.serialize()).toContain(
       'EARTH SCIENCE &gt; BIOSPHERE &gt; NONE &gt; NONE &gt; NONE &gt; NONE &gt; CHLOROPHYLL'
     )
+
+    expect(editor.serialize()).not.toContain('MUST NOT REPLACE FREE TEXT')
   })
 })
 

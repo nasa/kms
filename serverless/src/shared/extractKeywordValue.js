@@ -30,6 +30,8 @@
  * Anything outside that supported set is intentionally out of scope for this helper until the
  * metadata-correction pipeline adds validation and resolution rules for it.
  */
+import { CONTROLLED_SCIENCE_KEYWORD_FIELDS } from './redis-path-store/helpers/constants'
+
 // CMR returns `IsoTopicCategories`, but UMM-C stores `ISOTopicCategories`.
 const normalizeValidationPath = (path = []) => {
   const [rootField, ...rest] = path
@@ -60,6 +62,7 @@ const getValueAtPath = (source, path) => path.reduce(
  * that value when a scheme needs a more KMS-friendly representation.
  *
  * Examples:
+ * - `sciencekeywords` extracts Category through VariableLevel3, excluding free DetailedVariable
  * - `locations` remaps UMM-C fields like `Category` -> `LocationCategory`
  * - `chronounits` remaps UMM-C fields like `Stage` -> `Age`
  * - `rucontenttype` extracts only `URLContentType`, `Type`, and `Subtype`
@@ -85,6 +88,14 @@ export const extractKeywordValue = ({
   const normalizedScheme = String(scheme).toLowerCase()
 
   switch (normalizedScheme) {
+    case 'sciencekeywords':
+      // Create a new object containing only controlled Science Keyword fields, leaving
+      // DetailedVariable out of lookups without changing the original collection metadata.
+      return rawValue
+        ? Object.fromEntries(Object.entries(rawValue).filter(([field]) => (
+          CONTROLLED_SCIENCE_KEYWORD_FIELDS.includes(field)
+        )))
+        : rawValue
     case 'locations':
       return {
         LocationCategory: rawValue?.Category ?? '',

@@ -231,7 +231,7 @@
                     <VariableLevel3Keyword>WATER ICE TEST_CHANGED</VariableLevel3Keyword>
                 </VariableLevel2Keyword>
             </VariableLevel1Keyword>
-            <DetailedVariableKeyword>RAIN_CHANGED</DetailedVariableKeyword>
+            <DetailedVariableKeyword>RAIN</DetailedVariableKeyword>
         </ScienceKeyword>
         <ScienceKeyword>
             <CategoryKeyword>EARTH SCIENCE</CategoryKeyword>

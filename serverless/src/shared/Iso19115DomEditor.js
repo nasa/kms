@@ -1,5 +1,10 @@
 import Iso19115MetadataPathEditor from './Iso19115MetadataPathEditor'
-import { CSV_FIELDS, ISO19115_FIELDS } from './redis-path-store/helpers/constants'
+import {
+  CONTROLLED_LOCATION_KEYWORD_FIELDS,
+  CONTROLLED_SCIENCE_KEYWORD_FIELDS,
+  CSV_FIELDS,
+  ISO19115_FIELDS
+} from './redis-path-store/helpers/constants'
 
 /**
  * Helper factory function to create a block editor configuration.
@@ -68,7 +73,12 @@ const createKeywordBlock = (type, {
       // ["Category", "Topic", "Term"] becomes
       // { Category: "EARTH SCIENCE", Topic: "ATMOSPHERE", Term: "AEROSOLS" }.
       return fieldKeys.reduce((acc, key, index) => {
-        acc[key] = parts[index] || ''
+        const value = parts[index] || ''
+        // We found native ISO paths using 'NONE' for missing controlled levels, while correction
+        // objects use ''. Convert 'NONE' to '' for matching only; this does not modify the XML.
+        acc[key] = (type === 'theme' || type === 'place') && matchKeys.includes(key) && value === 'NONE'
+          ? ''
+          : value
 
         return acc
       }, {})
@@ -186,7 +196,14 @@ export const ISO_19115_SCHEME_EDITORS = {
     'theme',
     {
       fieldKeys: CSV_FIELDS.sciencekeywords,
-      matchKeys: CSV_FIELDS.sciencekeywords
+      matchKeys: CONTROLLED_SCIENCE_KEYWORD_FIELDS,
+      // ISO stores DetailedVariable after the six controlled levels in the same keyword string.
+      // The correction contains only the controlled hierarchy, so retain the collection's
+      // original DetailedVariable text when building the replacement.
+      getValue: ({ correction, node }) => buildKeywordPath(CSV_FIELDS.sciencekeywords, {
+        ...correction.newKeywordObject,
+        DetailedVariable: node.textContent.split(' > ').slice(CONTROLLED_SCIENCE_KEYWORD_FIELDS.length).join(' > ')
+      })
     }
   ),
 
@@ -194,7 +211,13 @@ export const ISO_19115_SCHEME_EDITORS = {
     'place',
     {
       fieldKeys: CSV_FIELDS.locations,
-      matchKeys: CSV_FIELDS.locations
+      matchKeys: CONTROLLED_LOCATION_KEYWORD_FIELDS,
+      // The sixth native slot is DetailedLocation, not controlled LocationSubregion4. Including
+      // it in matching blocked renames; replacing it from the CSV would erase provider text.
+      getValue: ({ correction, node }) => buildKeywordPath(CSV_FIELDS.locations, {
+        ...correction.newKeywordObject,
+        LocationSubregion4: node.textContent.split(' > ').slice(CONTROLLED_LOCATION_KEYWORD_FIELDS.length).join(' > ')
+      })
     }
   ),
 
