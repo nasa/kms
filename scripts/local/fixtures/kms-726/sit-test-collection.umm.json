@@ -86,7 +86,7 @@
       "Type": "VIEW RELATED INFORMATION",
       "Description": "Documentation on the GDS version 2 format specification",
       "URLContentType": "PublicationURL",
-      "Subtype": "USER'S GUIDE",
+      "Subtype": "GENERAL DOCUMENTATION",
       "URL": "https://podaac-tools.jpl.nasa.gov/drive/files/OceanTemperature/ghrsst/docs/GDS20r5.pdf"
     },
     {
