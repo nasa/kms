@@ -9,6 +9,7 @@ CMR_AUTHORIZATION="${CMR_AUTHORIZATION:-}"
 # Content-Type: application/vnd.nasa.cmr.umm+json;version=1.17.3
 # Accept: application/json
 # Cmr-Validate-Keywords: false
+# Cmr-Validate-Umm-C: false
 # Cmr-Send-Kms-Metadata-Fixer: false
 #
 # Keep sit-test-collection.umm.json beside this script when copying it.
@@ -27,6 +28,7 @@ curl --silent --show-error --fail-with-body \
   --header 'Content-Type: application/vnd.nasa.cmr.umm+json;version=1.17.3' \
   --header 'Accept: application/json' \
   --header 'Cmr-Validate-Keywords: false' \
+  --header 'Cmr-Validate-Umm-C: false' \
   --header 'Cmr-Send-Kms-Metadata-Fixer: false' \
   --data-binary "@${fixture_dir}/sit-test-collection.umm.json" \
   'https://cmr.sit.earthdata.nasa.gov/ingest/providers/MMT_1/collections/KMS_726_DETAIL_PRESERVATION_TEST'
