@@ -7,6 +7,33 @@ import {
 import { extractKeywordValue } from '../extractKeywordValue'
 
 describe('extractKeywordValue', () => {
+  test('should extract only controlled science levels without mutating DetailedVariable', () => {
+    const scienceKeyword = {
+      Category: 'EARTH SCIENCE',
+      Topic: 'OCEANS',
+      Term: 'OCEAN TEMPERATURE',
+      VariableLevel1: 'SEA SURFACE TEMPERATURE',
+      VariableLevel2: 'SKIN TEMPERATURE',
+      VariableLevel3: 'MEASURED TEMPERATURE',
+      DetailedVariable: 'Sub-skin Sea Surface Temperature'
+    }
+
+    expect(extractKeywordValue({
+      scheme: 'ScienceKeywords',
+      path: ['ScienceKeywords', 0],
+      umm: { ScienceKeywords: [scienceKeyword] }
+    })).toEqual({
+      Category: 'EARTH SCIENCE',
+      Topic: 'OCEANS',
+      Term: 'OCEAN TEMPERATURE',
+      VariableLevel1: 'SEA SURFACE TEMPERATURE',
+      VariableLevel2: 'SKIN TEMPERATURE',
+      VariableLevel3: 'MEASURED TEMPERATURE'
+    })
+
+    expect(scienceKeyword.DetailedVariable).toBe('Sub-skin Sea Surface Temperature')
+  })
+
   test('should normalize controlled UMM-C location fields without mapping DetailedLocation', () => {
     expect(extractKeywordValue({
       scheme: 'locations',

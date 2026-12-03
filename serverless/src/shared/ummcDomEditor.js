@@ -1,5 +1,9 @@
 import JsonMetadataPathEditor, { sequentialValueReplace } from './JsonMetadataPathEditor'
-import { CSV_FIELDS, UMMC_FIELDS } from './redis-path-store/helpers/constants'
+import {
+  CONTROLLED_SCIENCE_KEYWORD_FIELDS,
+  CSV_FIELDS,
+  UMMC_FIELDS
+} from './redis-path-store/helpers/constants'
 
 /**
  * A unified scheme creator that selects the appropriate
@@ -103,11 +107,12 @@ export const UMMC_SCHEME_EDITORS = {
     },
     find: {
       fieldPaths: UMMC_FIELDS.sciencekeywords,
-      valueKeys: CSV_FIELDS.sciencekeywords
+      valueKeys: CONTROLLED_SCIENCE_KEYWORD_FIELDS
     },
+    // Match and update controlled levels only; retain the collection's DetailedVariable verbatim.
     replace: sequentialValueReplace(
       UMMC_FIELDS.sciencekeywords,
-      CSV_FIELDS.sciencekeywords
+      CONTROLLED_SCIENCE_KEYWORD_FIELDS
     )
   }),
   locations: unifiedBlockScheme({

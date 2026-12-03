@@ -63,6 +63,7 @@
     <Location>
         <Location_Category>GEOGRAPHIC REGION</Location_Category>
         <Location_Type>POLAR</Location_Type>
+        <Detailed_Location>LOCAL POLAR FIELD STATION</Detailed_Location>
     </Location>
     <Project>
         <Short_Name>ALIENS</Short_Name>

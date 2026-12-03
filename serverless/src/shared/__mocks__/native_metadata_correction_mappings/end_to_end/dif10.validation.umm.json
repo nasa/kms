@@ -9,7 +9,8 @@
   "LocationKeywords": [
     {
       "Category": "GEOGRAPHIC REGION",
-      "Type": "POLAR"
+      "Type": "POLAR",
+      "DetailedLocation": "LOCAL POLAR FIELD STATION"
     }
   ],
   "PaleoTemporalCoverages": [

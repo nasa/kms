@@ -1,4 +1,9 @@
-import { CSV_FIELDS, DIF10_FIELDS } from './redis-path-store/helpers/constants'
+import {
+  CONTROLLED_LOCATION_KEYWORD_FIELDS,
+  CONTROLLED_SCIENCE_KEYWORD_FIELDS,
+  CSV_FIELDS,
+  DIF10_FIELDS
+} from './redis-path-store/helpers/constants'
 import XmlMetadataPathEditor, { sequentialValueReplace } from './XmlMetadataPathEditor'
 
 // Wrap a block-style scheme config in the shared editor contract used by the DIF10 delegate.
@@ -33,9 +38,10 @@ const existingField = (fieldPath) => ({ editor, targetNode }) => (
 export const DIF10_SCHEME_EDITORS = {
   sciencekeywords: blockScheme({
     nodeXPath: '//DIF/Science_Keywords',
+    // Detailed_Variable is provider-owned text, not a field to match or rewrite from KMS.
     find: {
       fieldPaths: DIF10_FIELDS.sciencekeywords,
-      valueKeys: CSV_FIELDS.sciencekeywords
+      valueKeys: CONTROLLED_SCIENCE_KEYWORD_FIELDS
     },
     // Example correction input:
     // {
@@ -60,18 +66,20 @@ export const DIF10_SCHEME_EDITORS = {
     // - Term <- 'MARINE SEDIMENTS'
     replace: sequentialValueReplace(
       DIF10_FIELDS.sciencekeywords,
-      CSV_FIELDS.sciencekeywords
+      CONTROLLED_SCIENCE_KEYWORD_FIELDS
     )
   }),
   locations: blockScheme({
     nodeXPath: '//DIF/Location',
+    // Comparing Detailed_Location with empty LocationSubregion4 blocked otherwise valid renames.
+    // Match/write only the controlled hierarchy so provider-owned detail is preserved unchanged.
     find: {
       fieldPaths: DIF10_FIELDS.locations,
-      valueKeys: CSV_FIELDS.locations
+      valueKeys: CONTROLLED_LOCATION_KEYWORD_FIELDS
     },
     replace: sequentialValueReplace(
       DIF10_FIELDS.locations,
-      CSV_FIELDS.locations
+      CONTROLLED_LOCATION_KEYWORD_FIELDS
     )
   }),
   chronounits: blockScheme({

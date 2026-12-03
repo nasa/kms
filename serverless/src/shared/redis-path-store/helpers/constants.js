@@ -23,6 +23,25 @@ export const AUXILIARY_CSV_HEADERS = new Set([
   'datacenterurl'
 ])
 
+// DetailedVariable is collection-owned free text, not part of the controlled science hierarchy.
+export const CONTROLLED_SCIENCE_KEYWORD_FIELDS = Object.freeze([
+  'Category',
+  'Topic',
+  'Term',
+  'VariableLevel1',
+  'VariableLevel2',
+  'VariableLevel3'
+])
+
+// DetailedLocation is outside the five controlled UMM-C levels, not KMS LocationSubregion4.
+export const CONTROLLED_LOCATION_KEYWORD_FIELDS = Object.freeze([
+  'LocationCategory',
+  'LocationType',
+  'LocationSubregion1',
+  'LocationSubregion2',
+  'LocationSubregion3'
+])
+
 /**
  * Exact CSV column names and canonical hierarchy order used by each keyword scheme.
  * UUID, Long_Name, and Data_Center_URL are auxiliary fields and are intentionally omitted.
@@ -38,21 +57,13 @@ export const CSV_FIELDS = Object.freeze({
   subtype: 'Subtype',
   isoTopicCategory: 'ISOTopicCategory',
   productLevelId: 'ProductLevelId',
+  // Keep the legacy seventh CSV/cache slot; collection free text is excluded at extraction.
   sciencekeywords: [
-    'Category',
-    'Topic',
-    'Term',
-    'VariableLevel1',
-    'VariableLevel2',
-    'VariableLevel3',
+    ...CONTROLLED_SCIENCE_KEYWORD_FIELDS,
     'DetailedVariable'
   ],
   locations: [
-    'LocationCategory',
-    'LocationType',
-    'LocationSubregion1',
-    'LocationSubregion2',
-    'LocationSubregion3',
+    ...CONTROLLED_LOCATION_KEYWORD_FIELDS,
     'LocationSubregion4'
   ],
   chronounits: [
@@ -110,15 +121,7 @@ export const CSV_FIELDS = Object.freeze({
  * @type {Readonly<Record<string, string|string[]>>}
  */
 export const UMMC_FIELDS = Object.freeze({
-  sciencekeywords: [
-    'Category',
-    'Topic',
-    'Term',
-    'VariableLevel1',
-    'VariableLevel2',
-    'VariableLevel3',
-    'DetailedVariable'
-  ],
+  sciencekeywords: CONTROLLED_SCIENCE_KEYWORD_FIELDS,
   // DetailedLocation is uncontrolled UMM-C text and is not KMS LocationSubregion4.
   locations: [
     'Category',
@@ -155,8 +158,7 @@ export const ECHO10_FIELDS = Object.freeze({
     'TermKeyword',
     'VariableLevel1Keyword/Value',
     'VariableLevel1Keyword/VariableLevel2Keyword/Value',
-    'VariableLevel1Keyword/VariableLevel2Keyword/VariableLevel3Keyword',
-    'DetailedVariableKeyword'
+    'VariableLevel1Keyword/VariableLevel2Keyword/VariableLevel3Keyword'
   ],
   platformType: 'Type',
   shortName: 'ShortName',
@@ -181,16 +183,14 @@ export const DIF10_FIELDS = Object.freeze({
     'Term',
     'Variable_Level_1',
     'Variable_Level_2',
-    'Variable_Level_3',
-    'Detailed_Variable'
+    'Variable_Level_3'
   ],
   locations: [
     'Location_Category',
     'Location_Type',
     'Location_Subregion1',
     'Location_Subregion2',
-    'Location_Subregion3',
-    'Detailed_Location'
+    'Location_Subregion3'
   ],
   chronounits: [
     'Eon',

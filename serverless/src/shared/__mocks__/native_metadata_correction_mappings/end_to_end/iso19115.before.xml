@@ -254,7 +254,7 @@
             <gco:CharacterString>Continent &gt; North America &gt; Greenland</gco:CharacterString>
           </gmd:keyword>
           <gmd:keyword>
-            <gco:CharacterString>Continent &gt; North America &gt; Canada &gt; Alberta</gco:CharacterString>
+            <gco:CharacterString>Continent &gt; North America &gt; Canada &gt; Alberta &gt; NONE &gt; LOCAL FIELD STATION</gco:CharacterString>
           </gmd:keyword>
           <gmd:keyword>
             <gco:CharacterString>CONTINENT &gt; NORTH AMERICA &gt; CANADA &gt; ALBERTA_SHOULD_DELETE</gco:CharacterString>

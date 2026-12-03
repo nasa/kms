@@ -230,7 +230,7 @@
             <gco:CharacterString>Continent &gt; North America &gt; Greenland</gco:CharacterString>
           </gmd:keyword>
           <gmd:keyword>
-            <gco:CharacterString>Continent &gt; North America &gt; Canada &gt; Alberta</gco:CharacterString>
+            <gco:CharacterString>Continent &gt; North America &gt; Canada &gt; Alberta &gt; NONE &gt; LOCAL FIELD STATION</gco:CharacterString>
           </gmd:keyword>
           <gmd:type>
             <gmd:MD_KeywordTypeCode codeList="http://www.isotc211.org/2005/resources/Codelist/gmxCodelists.xml#MD_KeywordTypeCode" codeListValue="place">place</gmd:MD_KeywordTypeCode>

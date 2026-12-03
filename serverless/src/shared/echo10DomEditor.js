@@ -1,4 +1,8 @@
-import { CSV_FIELDS, ECHO10_FIELDS } from './redis-path-store/helpers/constants'
+import {
+  CONTROLLED_SCIENCE_KEYWORD_FIELDS,
+  CSV_FIELDS,
+  ECHO10_FIELDS
+} from './redis-path-store/helpers/constants'
 import XmlMetadataPathEditor, { sequentialValueReplace } from './XmlMetadataPathEditor'
 import { trimString } from './XmlUtils'
 
@@ -74,9 +78,10 @@ export const ECHO10_SCHEME_EDITORS = {
   sciencekeywords: blockScheme({
     nodeXPath: '//Collection/ScienceKeywords/ScienceKeyword',
     removeEmptyParent: true,
+    // DetailedVariableKeyword must survive a controlled-hierarchy replacement unchanged.
     find: {
       fieldPaths: ECHO10_FIELDS.sciencekeywords,
-      valueKeys: CSV_FIELDS.sciencekeywords
+      valueKeys: CONTROLLED_SCIENCE_KEYWORD_FIELDS
     },
     // Example correction input:
     // {
@@ -101,7 +106,7 @@ export const ECHO10_SCHEME_EDITORS = {
     // - TermKeyword <- 'MARINE SEDIMENTS'
     replace: sequentialValueReplace(
       ECHO10_FIELDS.sciencekeywords,
-      CSV_FIELDS.sciencekeywords
+      CONTROLLED_SCIENCE_KEYWORD_FIELDS
     )
   }),
   locations: (editor, correction) => {
