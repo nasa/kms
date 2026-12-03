@@ -48,6 +48,7 @@ describe('getCapabilities', () => {
       expect(result.body).toContain(
         '<documentation>https://wiki.earthdata.nasa.gov/spaces/ED/pages/452232553/Keyword+Management+Service+KMS+User+s+Guide</documentation>'
       )
+
       expect(result.body).toContain('<termsOfUse>')
       expect(result.body).toContain('<urls>')
       expect(result.body).toContain('<a name="get_status"')
