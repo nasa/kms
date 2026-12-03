@@ -20,7 +20,7 @@ import { getApplicationConfig } from '@/shared/getConfig'
  * //     <version>3.1.0</version>
  * //     <build>KMS-24.4.8-5</build>
  * //   </software>
- * //   <documentation>https://wiki.earthdata.nasa.gov/display/ED/KMS+User%27s+Guide</documentation>
+ * //   <documentation>https://wiki.earthdata.nasa.gov/spaces/ED/pages/452232553/Keyword+Management+Service+KMS+User+s+Guide</documentation>
  * //   <termsOfUse>https://cdn.earthdata.nasa.gov/conduit/upload/5182/KeywordsCommunityGuide_Baseline_v1_SIGNED_FINAL.pdf</termsOfUse>
  * //   <urls>
  * //     <a name="get_status" href="/status" params="format=[xml|html]" action="N/A"/>
@@ -38,7 +38,7 @@ export const getCapabilities = async () => {
         software: {
           version: { '#text': version ?? 'n/a' }
         },
-        documentation: { '#text': 'https://wiki.earthdata.nasa.gov/display/ED/KMS+User%27s+Guide' },
+        documentation: { '#text': 'https://wiki.earthdata.nasa.gov/spaces/ED/pages/452232553/Keyword+Management+Service+KMS+User+s+Guide' },
         termsOfUse: { '#text': 'https://cdn.earthdata.nasa.gov/conduit/upload/5182/KeywordsCommunityGuide_Baseline_v1_SIGNED_FINAL.pdf' },
         urls: {
           a: [
