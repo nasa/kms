@@ -111,7 +111,8 @@ const createKeywordBlock = (type, {
 
 /**
  * Creates an editor for ISO Topic Category nodes.
- * Updates both the text content and the @codeListValue attribute.
+ * Updates text only: MD_TopicCategoryCode is a simple enum in both ISO schemas.
+ * Unlike MD_KeywordTypeCode, it does not allow codeListValue; adding it fails CMR ingest.
  */
 const createIsoTopicCategoryEditor = () => leafScheme({
   nodeXPath: '//gmd:identificationInfo/gmd:MD_DataIdentification/gmd:topicCategory',
@@ -122,18 +123,7 @@ const createIsoTopicCategoryEditor = () => leafScheme({
   },
   replace: [
     {
-      // 1. Update the visible text content
       fieldPath: ISO19115_FIELDS.isoTopicCategory,
-      source: {
-        type: 'computed',
-        getValue: ({ correction }) => (
-          correction.newKeywordObject[CSV_FIELDS.isoTopicCategory]
-        )
-      }
-    },
-    {
-      // 2. Update the codeListValue attribute
-      fieldPath: ISO19115_FIELDS.isoTopicCategoryCodeListValue,
       source: {
         type: 'computed',
         getValue: ({ correction }) => (
