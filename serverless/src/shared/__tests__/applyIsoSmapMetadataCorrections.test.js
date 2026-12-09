@@ -29,7 +29,7 @@ describe('when applying isotopiccategory ISO-SMAP corrections', () => {
     expect(success).toBe(true)
 
     const updatedXml = editor.serialize()
-    expect(updatedXml).toContain('<gmd:MD_TopicCategoryCode codeListValue="oceans">oceans</gmd:MD_TopicCategoryCode>')
+    expect(updatedXml).toContain('<gmd:MD_TopicCategoryCode>oceans</gmd:MD_TopicCategoryCode>')
   })
 
   test('should delete existing isotopiccategory correctly', () => {
@@ -47,7 +47,28 @@ describe('when applying isotopiccategory ISO-SMAP corrections', () => {
     expect(success).toBe(true)
 
     const updatedXml = editor.serialize()
-    expect(updatedXml).not.toContain('<gmd:MD_TopicCategoryCode codeListValue="water">water</gmd:MD_TopicCategoryCode>')
+    expect(updatedXml).not.toContain('<gmd:MD_TopicCategoryCode>water</gmd:MD_TopicCategoryCode>')
+  })
+
+  test('should leave valid topic categories unchanged when replacement text is identical', async () => {
+    const metadataPayload = '<?xml version="1.0" encoding="UTF-8"?>\n'
+      + '<gmd:DS_Series xmlns:gmi="http://www.isotc211.org/2005/gmi" xmlns:gmd="http://www.isotc211.org/2005/gmd">'
+      + '<gmd:seriesMetadata><gmi:MI_Metadata><gmd:identificationInfo><gmd:MD_DataIdentification>'
+      + '<gmd:topicCategory><gmd:MD_TopicCategoryCode>environment</gmd:MD_TopicCategoryCode></gmd:topicCategory>'
+      + '<gmd:topicCategory><gmd:MD_TopicCategoryCode>economy</gmd:MD_TopicCategoryCode></gmd:topicCategory>'
+      + '</gmd:MD_DataIdentification></gmd:identificationInfo></gmi:MI_Metadata></gmd:seriesMetadata></gmd:DS_Series>'
+
+    const result = await applyIsoSmapMetadataCorrections({
+      metadataPayload,
+      corrections: ['environment', 'economy'].map((value) => ({
+        scheme: 'isotopiccategory',
+        action: 'replace',
+        oldKeywordObject: { ISOTopicCategory: value },
+        newKeywordObject: { ISOTopicCategory: value }
+      }))
+    })
+
+    expect(result.correctedMetadata).toBe(metadataPayload)
   })
 })
 

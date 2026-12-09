@@ -217,7 +217,6 @@ export const ISO19115_FIELDS = Object.freeze({
   keywordValue: ['gmx:Anchor', 'gco:CharacterString'],
   keywordLongName: 'LongName',
   isoTopicCategory: 'gmd:MD_TopicCategoryCode',
-  isoTopicCategoryCodeListValue: 'gmd:MD_TopicCategoryCode/@codeListValue',
   productLevelId: 'gmd:code/gco:CharacterString',
   dataformat: 'gmd:MD_Format/gmd:name/gco:CharacterString'
 })

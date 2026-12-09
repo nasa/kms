@@ -2,15 +2,15 @@
   <gmd:identificationInfo>
     <gmd:MD_DataIdentification>
       <gmd:topicCategory>
-        <gmd:MD_TopicCategoryCode codeListValue="LOCATION">LOCATION</gmd:MD_TopicCategoryCode>
+        <gmd:MD_TopicCategoryCode>LOCATION</gmd:MD_TopicCategoryCode>
       </gmd:topicCategory>
       <gmd:topicCategory>
-        <gmd:MD_TopicCategoryCode codeListValue="FARMING">FARMING</gmd:MD_TopicCategoryCode>
+        <gmd:MD_TopicCategoryCode>FARMING</gmd:MD_TopicCategoryCode>
       </gmd:topicCategory>
       <gmd:topicCategory>
-        <gmd:MD_TopicCategoryCode codeListValue="ELEVATION">ELEVATION</gmd:MD_TopicCategoryCode>
+        <gmd:MD_TopicCategoryCode>ELEVATION</gmd:MD_TopicCategoryCode>
       </gmd:topicCategory><gmd:topicCategory>
-        <gmd:MD_TopicCategoryCode codeListValue="FARMING_SHOULD_DELETE">FARMING_SHOULD_DELETE</gmd:MD_TopicCategoryCode>
+        <gmd:MD_TopicCategoryCode>FARMING_SHOULD_DELETE</gmd:MD_TopicCategoryCode>
       </gmd:topicCategory>
       <gmd:processingLevel>
         <gmd:MD_Identifier>

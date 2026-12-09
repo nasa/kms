@@ -4,12 +4,12 @@
       <gmd:identificationInfo>
         <gmd:MD_DataIdentification>
           <gmd:topicCategory>
-            <gmd:MD_TopicCategoryCode codeListValue="water">water</gmd:MD_TopicCategoryCode>
+            <gmd:MD_TopicCategoryCode>water</gmd:MD_TopicCategoryCode>
           </gmd:topicCategory>
           <gmd:topicCategory>
-            <gmd:MD_TopicCategoryCode codeListValue="climatology">climatology</gmd:MD_TopicCategoryCode>
+            <gmd:MD_TopicCategoryCode>climatology</gmd:MD_TopicCategoryCode>
           </gmd:topicCategory><gmd:topicCategory>
-            <gmd:MD_TopicCategoryCode codeListValue="climatology_SHOULD_DELETE">climatology_SHOULD_DELETE</gmd:MD_TopicCategoryCode>
+            <gmd:MD_TopicCategoryCode>climatology_SHOULD_DELETE</gmd:MD_TopicCategoryCode>
           </gmd:topicCategory>
           <gmd:processingLevel>
             <gmd:MD_Identifier>
