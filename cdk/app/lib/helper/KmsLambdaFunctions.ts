@@ -25,6 +25,7 @@ interface LambdaFunctionsProps {
   apiResources: ApiResources;
   lambdaRole: iam.Role;
   metadataCorrectionAuditClientSecurityGroup?: ec2.ISecurityGroup;
+  metadataCorrectionMaxCollectionsPerRequest?: number;
   metadataCorrectionEnvironment?: {
     CMR_SYSTEM_TOKEN_PARAMETER_NAME?: string;
     CMR_WRITEBACK_TIMEOUT_MS?: string;
@@ -515,7 +516,12 @@ export class LambdaFunctions {
       true,
       Duration.seconds(30),
       1024,
-      this.props.metadataCorrectionEnvironment || {}
+      {
+        ...this.props.metadataCorrectionEnvironment,
+        // This protects the batch API only, not publish fanout or synchronous correction.
+        METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST:
+          String(this.props.metadataCorrectionMaxCollectionsPerRequest ?? 100)
+      }
     )
 
     this.createApiLambda(
