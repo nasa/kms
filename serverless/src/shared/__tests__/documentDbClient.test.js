@@ -106,6 +106,24 @@ describe('documentDbClient', () => {
     expect(db).toHaveBeenCalledWith('test-kms')
   })
 
+  test('keeps publication claims separate from audit history in the configured database', async () => {
+    process.env.DOCUMENTDB_URI = 'mongodb://localhost:27018'
+    process.env.DOCUMENTDB_DATABASE_NAME = 'test-kms'
+    const { getMetadataCorrectionPublishCollection } = await import('../documentDbClient')
+
+    await expect(getMetadataCorrectionPublishCollection()).resolves.toBe(collection)
+    expect(db).toHaveBeenCalledWith('test-kms')
+    expect(db.mock.results[0].value.collection).toHaveBeenCalledWith('metadataCorrectionPublishes')
+  })
+
+  test('uses the default database for publication claims', async () => {
+    process.env.DOCUMENTDB_URI = 'mongodb://localhost:27018'
+    const { getMetadataCorrectionPublishCollection } = await import('../documentDbClient')
+
+    await getMetadataCorrectionPublishCollection()
+    expect(db).toHaveBeenCalledWith('kms')
+  })
+
   test('closes and resets the shared connection', async () => {
     process.env.DOCUMENTDB_URI = 'mongodb://localhost:27018'
     const {

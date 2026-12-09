@@ -1,3 +1,4 @@
+import { claimMetadataCorrectionUpdate } from '@/shared/claimMetadataCorrectionUpdate'
 import { filterEnabledProviderCollectionConceptIds } from '@/shared/cmrWritebackProviders'
 import { formatKeywordObjectForLog } from '@/shared/formatKeywordObjectForLog'
 import { getCmrCollectionConceptIds } from '@/shared/getCmrCollectionConceptIds'
@@ -99,12 +100,30 @@ const publishCollectionCorrectionRequests = async (
   messageId
 ) => {
   await Promise.all(collectionConceptIds.map(async (collectionConceptId) => {
-    const metadataCorrectionRequest = buildMetadataCorrectionRequest(
-      collectionConceptId,
-      keywordEvent
-    )
-
     try {
+      // Queue each collection once per publish for updates: the worker checks all its keywords.
+      // Always queue deletions because the worker needs each deletion event.
+      // Process older events without PublishId normally; we cannot safely deduplicate them.
+      if (String(keywordEvent.EventType).toUpperCase() === 'UPDATED' && keywordEvent.PublishId) {
+        const claimed = await claimMetadataCorrectionUpdate(
+          keywordEvent.PublishId,
+          collectionConceptId
+        )
+
+        if (!claimed) {
+          logger.info('[consumer] Skipping collection update already claimed for publish', {
+            publishId: keywordEvent.PublishId,
+            collectionConceptId
+          })
+
+          return
+        }
+      }
+
+      const metadataCorrectionRequest = buildMetadataCorrectionRequest(
+        collectionConceptId,
+        keywordEvent
+      )
       const publishResult = await publishMetadataCorrectionRequest(metadataCorrectionRequest)
 
       logger.info(
@@ -116,6 +135,11 @@ const publishCollectionCorrectionRequests = async (
         + `topicArn=${publishResult.topicArn || 'n/a'}`
       )
     } catch (error) {
+      const metadataCorrectionRequest = buildMetadataCorrectionRequest(
+        collectionConceptId,
+        keywordEvent
+      )
+
       logger.error('[consumer] Failed to publish metadata correction request', {
         collectionConceptId,
         messageId: messageId || 'n/a',

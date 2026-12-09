@@ -6,6 +6,7 @@ import {
   vi
 } from 'vitest'
 
+import { claimMetadataCorrectionUpdate } from '@/shared/claimMetadataCorrectionUpdate'
 import { getCmrCollectionConceptIds } from '@/shared/getCmrCollectionConceptIds'
 import { logger } from '@/shared/logger'
 import persistMetadataCorrectionAuditLog from '@/shared/persistMetadataCorrectionAuditLog'
@@ -62,6 +63,10 @@ vi.mock('@/shared/getCmrCollectionConceptIds', () => ({
   getCmrCollectionConceptIds: vi.fn()
 }))
 
+vi.mock('@/shared/claimMetadataCorrectionUpdate', () => ({
+  claimMetadataCorrectionUpdate: vi.fn()
+}))
+
 vi.mock('@/shared/publishMetadataCorrectionRequest', () => ({
   publishMetadataCorrectionRequest: vi.fn()
 }))
@@ -81,6 +86,7 @@ vi.mock('@/shared/persistMetadataCorrectionWorkflowFailureAuditLog', () => ({
 describe('when the CMR keyword events processor is invoked', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(claimMetadataCorrectionUpdate).mockReset().mockResolvedValue(true)
     process.env.CMR_WRITEBACK_PROVIDERS = 'ALL'
     vi.mocked(getCmrCollectionConceptIds).mockResolvedValue([
       'C1000000000-PROV',
@@ -109,6 +115,133 @@ describe('when the CMR keyword events processor is invoked', () => {
       runId: 'workflow-failure-run',
       status: 'failed',
       created: true
+    })
+  })
+
+  describe('when multiple keywords from a publish affect the same collection', () => {
+    const recordFor = (uuid, eventType = 'UPDATED', publishId = 'publish-1') => ({
+      messageId: uuid,
+      body: JSON.stringify({
+        Message: JSON.stringify({
+          UUID: uuid,
+          Scheme: 'sciencekeywords',
+          EventType: eventType,
+          VersionName: '20.1',
+          PublishId: publishId
+        })
+      })
+    })
+
+    beforeEach(() => {
+      const claims = new Set()
+      vi.mocked(claimMetadataCorrectionUpdate).mockImplementation(async (publishId, id) => {
+        const key = JSON.stringify([publishId, id])
+        if (claims.has(key)) return false
+        claims.add(key)
+
+        return true
+      })
+    })
+
+    test('should queue overlapping updates once across concurrent listener invocations', async () => {
+      vi.mocked(getCmrCollectionConceptIds).mockImplementation(async ({ uuid }) => (
+        uuid === 'keyword-a' ? ['C1-PROV', 'C2-PROV'] : ['C2-PROV', 'C3-PROV']
+      ))
+
+      await Promise.all([
+        cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] }),
+        cmrKeywordEventsListener({ Records: [recordFor('keyword-b')] })
+      ])
+
+      expect(publishMetadataCorrectionRequest.mock.calls.map(([request]) => (
+        request.collectionConceptId
+      )).sort()).toEqual(['C1-PROV', 'C2-PROV', 'C3-PROV'])
+    })
+
+    test('should log the collection and publish IDs when skipping an already claimed update', async () => {
+      claimMetadataCorrectionUpdate.mockResolvedValue(false)
+
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+
+      expect(logger.info).toHaveBeenCalledWith(
+        '[consumer] Skipping collection update already claimed for publish',
+        {
+          publishId: 'publish-1',
+          collectionConceptId: 'C1000000000-PROV'
+        }
+      )
+
+      expect(publishMetadataCorrectionRequest).not.toHaveBeenCalled()
+    })
+
+    test('should allow the same collection in a later publish with the same version name', async () => {
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a', 'UPDATED', 'publish-2')] })
+
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(4)
+    })
+
+    test('should retain separate deletion requests after an update has claimed the collections', async () => {
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+      await cmrKeywordEventsListener({
+        Records: [recordFor('keyword-b', 'DELETED'), recordFor('keyword-c', 'DELETED')]
+      })
+
+      expect(claimMetadataCorrectionUpdate).toHaveBeenCalledTimes(2)
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(6)
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledWith(expect.objectContaining({
+        keywordEvent: expect.objectContaining({
+          eventType: 'DELETED',
+          uuid: 'keyword-c'
+        })
+      }))
+    })
+
+    test('should keep legacy events without a publish ID working without deduplication', async () => {
+      await cmrKeywordEventsListener({
+        Records: [recordFor('keyword-a', 'UPDATED', null), recordFor('keyword-b', 'UPDATED', null)]
+      })
+
+      expect(claimMetadataCorrectionUpdate).not.toHaveBeenCalled()
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(4)
+    })
+
+    test('should audit an enqueue failure without retrying it for another update', async () => {
+      publishMetadataCorrectionRequest.mockRejectedValueOnce(new Error('SNS unavailable'))
+
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-b')] })
+
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(2)
+      expect(persistMetadataCorrectionAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        collectionConceptId: 'C1000000000-PROV',
+        outcome: 'correction-request-publish-failed',
+        error: expect.objectContaining({ message: 'SNS unavailable' })
+      }))
+    })
+
+    test('should audit a claim failure and continue queuing other collections', async () => {
+      claimMetadataCorrectionUpdate.mockRejectedValueOnce(new Error('Database unavailable'))
+
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ collectionConceptId: 'C2000000000-PROV' })
+      )
+
+      expect(persistMetadataCorrectionAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        collectionConceptId: 'C1000000000-PROV',
+        error: expect.objectContaining({ message: 'Database unavailable' })
+      }))
+    })
+
+    test('should not claim collections belonging to disabled providers', async () => {
+      process.env.CMR_WRITEBACK_PROVIDERS = 'OTHER'
+
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+
+      expect(claimMetadataCorrectionUpdate).not.toHaveBeenCalled()
+      expect(publishMetadataCorrectionRequest).not.toHaveBeenCalled()
     })
   })
 
