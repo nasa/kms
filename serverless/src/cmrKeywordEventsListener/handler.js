@@ -140,8 +140,11 @@ const publishCollectionCorrectionRequests = async (
         keywordEvent
       )
 
+      // Keep recovery identifiers in CloudWatch even if DocumentDB cannot store the failure audit.
       logger.error('[consumer] Failed to publish metadata correction request', {
         collectionConceptId,
+        publishId: keywordEvent.PublishId || 'n/a',
+        publishedVersionName: metadataCorrectionRequest.publishedVersionName || 'n/a',
         messageId: messageId || 'n/a',
         eventType: metadataCorrectionRequest.keywordEvent.eventType || 'n/a',
         scheme: metadataCorrectionRequest.keywordEvent.scheme || 'n/a',
@@ -165,6 +168,8 @@ const publishCollectionCorrectionRequests = async (
       } catch (auditError) {
         logger.error('[consumer] Failed to persist correction request publish failure', {
           collectionConceptId,
+          publishId: keywordEvent.PublishId || 'n/a',
+          publishedVersionName: metadataCorrectionRequest.publishedVersionName || 'n/a',
           messageId: messageId || 'n/a',
           error: serializeError(auditError)
         })

@@ -235,6 +235,55 @@ describe('when the CMR keyword events processor is invoked', () => {
       }))
     })
 
+    test('should log recovery identifiers when an enqueue fails', async () => {
+      publishMetadataCorrectionRequest.mockRejectedValueOnce(new Error('SNS unavailable'))
+
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+
+      expect(logger.error).toHaveBeenCalledWith(
+        '[consumer] Failed to publish metadata correction request',
+        expect.objectContaining({
+          collectionConceptId: 'C1000000000-PROV',
+          publishId: 'publish-1',
+          publishedVersionName: '20.1',
+          error: expect.objectContaining({ message: 'SNS unavailable' })
+        })
+      )
+    })
+
+    test('should log recovery identifiers when both the claim and failure audit fail', async () => {
+      claimMetadataCorrectionUpdate.mockRejectedValueOnce(new Error('Database unavailable'))
+      vi.mocked(persistMetadataCorrectionAuditLog).mockRejectedValueOnce(new Error('Audit unavailable'))
+
+      await cmrKeywordEventsListener({ Records: [recordFor('keyword-a')] })
+
+      const recoveryIdentifiers = {
+        collectionConceptId: 'C1000000000-PROV',
+        publishId: 'publish-1',
+        publishedVersionName: '20.1'
+      }
+
+      expect(logger.error).toHaveBeenCalledWith(
+        '[consumer] Failed to publish metadata correction request',
+        expect.objectContaining({
+          ...recoveryIdentifiers,
+          error: expect.objectContaining({ message: 'Database unavailable' })
+        })
+      )
+
+      expect(logger.error).toHaveBeenCalledWith(
+        '[consumer] Failed to persist correction request publish failure',
+        expect.objectContaining({
+          ...recoveryIdentifiers,
+          error: expect.objectContaining({ message: 'Audit unavailable' })
+        })
+      )
+
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ collectionConceptId: 'C2000000000-PROV' })
+      )
+    })
+
     test('should not claim collections belonging to disabled providers', async () => {
       process.env.CMR_WRITEBACK_PROVIDERS = 'OTHER'
 
@@ -972,6 +1021,8 @@ describe('when the CMR keyword events processor is invoked', () => {
           '[consumer] Failed to persist correction request publish failure',
           {
             collectionConceptId: expect.any(String),
+            publishId: 'n/a',
+            publishedVersionName: 'n/a',
             messageId: 'message-123',
             error: expect.objectContaining({
               message: 'Audit unavailable'
