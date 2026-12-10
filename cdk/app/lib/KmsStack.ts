@@ -27,6 +27,7 @@ export interface KmsStackProps extends cdk.StackProps {
   cmrWriterToken?: string
   existingApiId: string | undefined
   keywordSyncAlarmEmails?: string[]
+  metadataCorrectionMaxCollectionsPerRequest?: string
   metadataCorrectionAuditClientSecurityGroup?: ec2.ISecurityGroup
   metadataCorrectionAuditEnvironment: Record<string, string>
   metadataCorrectionAuditSecret?: secretsmanager.ISecret
@@ -95,6 +96,14 @@ export class KmsStack extends cdk.Stack {
    */
   constructor(scope: Construct, id: string, props: KmsStackProps) {
     super(scope, id, props)
+    const configuredBatchLimit = (props.metadataCorrectionMaxCollectionsPerRequest ?? '100').trim()
+    const batchLimit = Number(configuredBatchLimit)
+
+    // Fail synthesis instead of deploying an invalid or effectively unlimited manual batch size.
+    if (!/^\d+$/.test(configuredBatchLimit) || !Number.isSafeInteger(batchLimit) || batchLimit <= 0) {
+      throw new Error('METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST must be a positive integer')
+    }
+
     const {
       environment,
       existingApiId,
@@ -181,6 +190,7 @@ export class KmsStack extends cdk.Stack {
       apiResources,
       environment: lambdaEnvironment,
       lambdaRole: this.lambdaRole,
+      metadataCorrectionMaxCollectionsPerRequest: batchLimit,
       metadataCorrectionEnvironment: {
         CMR_SYSTEM_TOKEN_PARAMETER_NAME: props.cmrSystemTokenParameterName || '',
         CMR_WRITEBACK_TIMEOUT_MS: props.cmrWritebackTimeoutMs || '',

@@ -49,6 +49,17 @@ const normalizeCollectionConceptIds = (collectionConceptIds) => {
     throw new Error('Invalid metadata correction request: collectionConceptIds must contain at least one value')
   }
 
+  const limit = Number(process.env.METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST ?? '100')
+
+  // Count submitted IDs before deduplication or provider filtering, and reject the whole batch
+  // before any work is queued. Worker pacing does not bound how much work a caller can submit.
+  if (collectionConceptIds.length > limit) {
+    throw new Error(
+      `Invalid metadata correction request: A maximum of ${limit} collection IDs is allowed per request; `
+      + `received ${collectionConceptIds.length}.`
+    )
+  }
+
   const acceptedCollectionConceptIds = []
   const seen = new Set()
 

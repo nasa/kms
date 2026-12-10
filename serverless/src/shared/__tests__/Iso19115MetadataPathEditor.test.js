@@ -14,7 +14,7 @@ describe('Iso19115MetadataPathEditor', () => {
       <gmd:identificationInfo>
         <gmd:MD_DataIdentification>
           <gmd:topicCategory>
-            <gmd:MD_TopicCategoryCode codeListValue="farming">farming</gmd:MD_TopicCategoryCode>
+            <gmd:MD_TopicCategoryCode>farming</gmd:MD_TopicCategoryCode>
           </gmd:topicCategory>
         </gmd:MD_DataIdentification>
       </gmd:identificationInfo>
@@ -155,18 +155,18 @@ describe('Iso19115MetadataPathEditor', () => {
 
   test('updateLeafNode should update element attribute when fieldPath includes @', () => {
     const xml = `
-    <gmd:topicCategory xmlns:gmd="http://www.isotc211.org/2005/gmd">
-      <gmd:MD_TopicCategoryCode codeListValue="oldValue">oldValue</gmd:MD_TopicCategoryCode>
-    </gmd:topicCategory>`
+    <gmd:type xmlns:gmd="http://www.isotc211.org/2005/gmd">
+      <gmd:MD_KeywordTypeCode codeList="https://example.com/MD_KeywordTypeCode" codeListValue="oldValue">oldValue</gmd:MD_KeywordTypeCode>
+    </gmd:type>`
 
     const testEditor = new Iso19115MetadataPathEditor(xml)
 
     const config = {
-      nodeXPath: '//gmd:topicCategory',
+      nodeXPath: '//gmd:type',
       find: { getNodeValueObject: () => ({ Value: 'oldValue' }) },
       replace: [{
       // Path targets the attribute on the child element
-        fieldPath: 'gmd:MD_TopicCategoryCode/@codeListValue',
+        fieldPath: 'gmd:MD_KeywordTypeCode/@codeListValue',
         source: { getValue: () => 'newValue' }
       }]
     }
@@ -181,7 +181,7 @@ describe('Iso19115MetadataPathEditor', () => {
     expect(result).toBe(true)
 
     // Verify the attribute was updated in the DOM
-    const element = testEditor.selectNodes('//gmd:MD_TopicCategoryCode')[0]
+    const element = testEditor.selectNodes('//gmd:MD_KeywordTypeCode')[0]
     expect(element.getAttribute('codeListValue')).toBe('newValue')
   })
 
@@ -744,7 +744,7 @@ describe('SMAP Metadata Updates', () => {
             <gmd:identificationInfo>
               <gmd:MD_DataIdentification>
                 <gmd:topicCategory>
-                  <gmd:MD_TopicCategoryCode codeListValue="farming">farming</gmd:MD_TopicCategoryCode>
+                  <gmd:MD_TopicCategoryCode>farming</gmd:MD_TopicCategoryCode>
                 </gmd:topicCategory>
               </gmd:MD_DataIdentification>
             </gmd:identificationInfo>

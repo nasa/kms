@@ -680,7 +680,7 @@ describe('when applying isotopiccategory ISO-19115 corrections', () => {
       scheme: 'isotopiccategory',
       action: 'replace',
       oldKeywordObject: { ISOTopicCategory: 'FARMING' },
-      newKeywordObject: { ISOTopicCategory: 'BIOTA' }
+      newKeywordObject: { ISOTopicCategory: 'biota' }
     }
 
     const config = ISO_19115_SCHEME_EDITORS.isotopiccategory
@@ -689,9 +689,8 @@ describe('when applying isotopiccategory ISO-19115 corrections', () => {
     expect(success).toBe(true)
 
     const updatedXml = editor.serialize()
-    // Verify both the text content and the attribute were updated
-    expect(updatedXml).toContain('<gmd:MD_TopicCategoryCode codeListValue="BIOTA">BIOTA</gmd:MD_TopicCategoryCode>')
-    expect(updatedXml).not.toContain('codeListValue="FARMING">FARMING')
+    expect(updatedXml).toContain('<gmd:MD_TopicCategoryCode>biota</gmd:MD_TopicCategoryCode>')
+    expect(updatedXml).not.toContain('<gmd:MD_TopicCategoryCode>FARMING</gmd:MD_TopicCategoryCode>')
   })
 
   test('should delete existing isotopiccategory correctly', () => {
@@ -710,9 +709,31 @@ describe('when applying isotopiccategory ISO-19115 corrections', () => {
 
     // Verify the specific category element is removed
     const updatedXml = editor.serialize()
-    expect(updatedXml).not.toContain('codeListValue="LOCATION">LOCATION')
+    expect(updatedXml).not.toContain('<gmd:MD_TopicCategoryCode>LOCATION</gmd:MD_TopicCategoryCode>')
     // Verify other categories remain
-    expect(updatedXml).toContain('codeListValue="FARMING">FARMING')
+    expect(updatedXml).toContain('<gmd:MD_TopicCategoryCode>FARMING</gmd:MD_TopicCategoryCode>')
+  })
+
+  test('should leave valid topic categories unchanged when replacement text is identical', async () => {
+    const metadataPayload = '<?xml version="1.0" encoding="UTF-8"?>\n'
+      + '<gmi:MI_Metadata xmlns:gmi="http://www.isotc211.org/2005/gmi" xmlns:gmd="http://www.isotc211.org/2005/gmd">'
+      + '<gmd:identificationInfo><gmd:MD_DataIdentification>'
+      + '<gmd:topicCategory><gmd:MD_TopicCategoryCode>environment</gmd:MD_TopicCategoryCode></gmd:topicCategory>'
+      + '<gmd:topicCategory><gmd:MD_TopicCategoryCode>economy</gmd:MD_TopicCategoryCode></gmd:topicCategory>'
+      + '</gmd:MD_DataIdentification></gmd:identificationInfo></gmi:MI_Metadata>'
+
+    const result = await applyIso19115MetadataCorrections({
+      metadataPayload,
+      corrections: ['environment', 'economy'].map((value) => ({
+        scheme: 'isotopiccategory',
+        action: 'replace',
+        oldKeywordObject: { ISOTopicCategory: value },
+        newKeywordObject: { ISOTopicCategory: value }
+      }))
+    })
+
+    // Topic Category is a simple enum, not a code-list element with attributes.
+    expect(result.correctedMetadata).toBe(metadataPayload)
   })
 })
 
