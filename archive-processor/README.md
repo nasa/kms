@@ -65,3 +65,23 @@ npm run upload-csv
 ```
 
 By following these steps, you can perform a full download-process-upload cycle for your KMS data."
+
+## One-off archive repair scripts
+
+These scripts repair known defects in archived CSVs that are already in S3. They do not use `scripts-config.sh`; pass the bucket explicitly. Each one only previews by default, writing the repaired files under `tmp/`, and uploads only when run again with `--apply`. Repeat runs make no further changes.
+
+-   `patch-dataformat-csv.mjs` (KMS-736): inserts the missing empty `Long_Name` column in archived Data Format rows.
+-   `patch-extra-column-csv.mjs` (KMS-737): repairs the confirmed extra-column rows in archived Platforms, Projects, and Measurement Name CSVs. Rows are matched exactly, including the UUID; any other malformed row stops the run.
+
+```shell
+S3_BUCKET_NAME=<bucket> node archive-processor/scripts/patch-extra-column-csv.mjs
+S3_BUCKET_NAME=<bucket> node archive-processor/scripts/patch-extra-column-csv.mjs --apply
+```
+
+After uploading, rebuild the Redis cache (`POST /cache/rebuild`, see the root README) so historical lookups are rebuilt from the repaired archives.
+
+Run the script tests with:
+
+```shell
+node --test archive-processor/scripts/__tests__/*.test.mjs
+```
