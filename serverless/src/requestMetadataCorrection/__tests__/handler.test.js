@@ -1,4 +1,5 @@
 import {
+  afterEach,
   beforeEach,
   describe,
   expect,
@@ -54,6 +55,85 @@ describe('requestMetadataCorrection', () => {
     })
 
     process.env.CMR_WRITEBACK_PROVIDERS = 'ALL'
+  })
+
+  describe('when enforcing the manual batch limit', () => {
+    const submitCollections = (collectionConceptIds) => requestMetadataCorrection({
+      body: JSON.stringify({ collectionConceptIds })
+    })
+
+    beforeEach(() => {
+      vi.stubEnv('METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST', undefined)
+      vi.mocked(publishMetadataCorrectionRequest).mockReset()
+        .mockResolvedValue({ messageId: 'message-1' })
+    })
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+      vi.mocked(publishMetadataCorrectionRequest).mockReset()
+    })
+
+    test('should accept 100 submitted collections when the limit is unset', async () => {
+      const result = await submitCollections(Array.from({ length: 100 }, (_, index) => `C${index + 1}-PROV`))
+
+      expect(result.statusCode).toBe(202)
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(100)
+      expect(JSON.parse(result.body)).toMatchObject({
+        requestedCount: 100,
+        acceptedCount: 100
+      })
+    })
+
+    test('should reject 101 collections before looking up a version or publishing any requests', async () => {
+      const result = await submitCollections(Array.from({ length: 101 }, (_, index) => `C${index + 1}-PROV`))
+
+      expect(result.statusCode).toBe(400)
+      expect(JSON.parse(result.body).error).toContain('A maximum of 100 collection IDs is allowed per request; received 101.')
+      expect(getVersionMetadata).not.toHaveBeenCalled()
+      expect(publishMetadataCorrectionRequest).not.toHaveBeenCalled()
+      expect(persistMetadataCorrectionAuditLog).not.toHaveBeenCalled()
+    })
+
+    test('should accept exactly the configured limit', async () => {
+      vi.stubEnv('METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST', '2')
+      const result = await submitCollections(['C1-PROV', 'C2-PROV'])
+
+      expect(result.statusCode).toBe(202)
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(2)
+    })
+
+    test('should reject a batch above the configured limit even when all IDs are duplicates', async () => {
+      vi.stubEnv('METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST', '2')
+      const result = await submitCollections(['C1-PROV', ' C1-PROV ', 'C1-PROV'])
+
+      expect(result.statusCode).toBe(400)
+      expect(JSON.parse(result.body).error).toContain('A maximum of 2 collection IDs is allowed per request; received 3.')
+      expect(getVersionMetadata).not.toHaveBeenCalled()
+      expect(publishMetadataCorrectionRequest).not.toHaveBeenCalled()
+    })
+
+    test('should deduplicate accepted batches after checking the submitted count', async () => {
+      vi.stubEnv('METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST', '2')
+      const result = await submitCollections(['C1-PROV', ' C1-PROV '])
+
+      expect(result.statusCode).toBe(202)
+      expect(JSON.parse(result.body)).toMatchObject({
+        requestedCount: 2,
+        acceptedCount: 1
+      })
+
+      expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(1)
+    })
+
+    test('should count disabled-provider collections before provider filtering', async () => {
+      vi.stubEnv('METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST', '1')
+      vi.stubEnv('CMR_WRITEBACK_PROVIDERS', 'PROV')
+      const result = await submitCollections(['C1-PROV', 'C2-DISABLED'])
+
+      expect(result.statusCode).toBe(400)
+      expect(JSON.parse(result.body).error).toContain('A maximum of 1 collection IDs is allowed per request; received 2.')
+      expect(publishMetadataCorrectionRequest).not.toHaveBeenCalled()
+    })
   })
 
   test('returns 202 and publishes one deduplicated message per collection concept id', async () => {

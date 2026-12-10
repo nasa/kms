@@ -634,6 +634,7 @@ export bamboo_CMR_WRITEBACK_VALIDATE_KEYWORDS=[true|false; defaults to false]
 export bamboo_CMR_WRITEBACK_VALIDATE_UMM_C=[true|false; defaults to false]
 export bamboo_CMR_WRITEBACK_TIMEOUT_MS=[optional timeout in milliseconds; defaults to 25000]
 export bamboo_METADATA_CORRECTION_RUNS_PER_MINUTE=[optional positive integer correction run rate]
+export bamboo_METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST=[optional positive integer manual batch limit; defaults to 100]
 export bamboo_METADATA_CORRECTION_SERVICE_RESERVED_CONCURRENCY=[optional; defaults to 5]
 export bamboo_CORS_ORIGIN=[comma separated list of cors origins]
 export bamboo_RDF4J_CONTAINER_MEMORY_LIMIT=[7168 for sit|uat, 14336 for prod]
@@ -668,6 +669,12 @@ Notes:
 - Setting `bamboo_METADATA_CORRECTION_RUNS_PER_MINUTE` enables queue pacing and forces the
   metadata-correction worker concurrency to `1`. When it is unset, pacing is disabled and
   `bamboo_METADATA_CORRECTION_SERVICE_RESERVED_CONCURRENCY` controls concurrency.
+- `bamboo_METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST` limits the submitted array length
+  for manual `POST /metadata_correction` requests, including duplicates, and defaults to 100.
+  Over-limit requests return HTTP 400 with the limit and submitted count without queuing any
+  work. Invalid configured values (including an explicitly empty value) fail CDK synthesis.
+  This does not limit publish-triggered
+  discovery or the single-collection synchronous endpoint.
 - If you are not deploying into an existing API Gateway, set `bamboo_EXISTING_API_ID` and `bamboo_ROOT_RESOURCE_ID` to empty strings.
 - If `bamboo_RDF4J_BACKUP_VAULT_NAME` is set, `SnapshotStack` imports that existing backup vault. This is useful when `rdf4jSnapshotStack` is being recreated after an RDF4J recovery event and you need the new stack to reuse an existing vault instead of trying to create the same vault name again.
 - If `bamboo_RDF4J_BACKUP_VAULT_NAME` is not set, `SnapshotStack` creates the default `rdf4j-backup-vault`.

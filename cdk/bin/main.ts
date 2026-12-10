@@ -212,6 +212,8 @@ async function main() {
       metadataCorrectionAuditStack.clientSecurityGroup,
     metadataCorrectionAuditEnvironment: metadataCorrectionAuditStack.connectionEnvironment,
     metadataCorrectionAuditSecret: metadataCorrectionAuditStack.secret,
+    metadataCorrectionMaxCollectionsPerRequest:
+      process.env.METADATA_CORRECTION_MAX_COLLECTIONS_PER_REQUEST,
     prefix,
     env,
     vpcId,
