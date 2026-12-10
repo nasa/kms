@@ -22,6 +22,7 @@ import {
 
 import { cmrKeywordEventsListener } from '@/cmrKeywordEventsListener/handler'
 import { metadataCorrectionService } from '@/metadataCorrectionService/handler'
+import { getMetadataCorrectionPublishCollection } from '@/shared/documentDbClient'
 import { emitConsumerMetricsSafely } from '@/shared/emitConsumerMetricsSafely'
 import { getCmrCollectionConceptIds } from '@/shared/getCmrCollectionConceptIds'
 import { getCmrCollectionNativeMetadata } from '@/shared/getCmrCollectionNativeMetadata'
@@ -61,6 +62,11 @@ import { getCachedJsonResponse, getRedisClient } from '../redisCacheStore'
 
 vi.mock('@/shared/emitConsumerMetricsSafely', () => ({
   emitConsumerMetricsSafely: vi.fn()
+}))
+
+vi.mock('@/shared/documentDbClient', async (importOriginal) => ({
+  ...await importOriginal(),
+  getMetadataCorrectionPublishCollection: vi.fn()
 }))
 
 vi.mock('@/shared/getCmrCollectionConceptIds', () => ({
@@ -385,6 +391,20 @@ describe('when running the metadata correction workflow end to end', () => {
 
     describe('when the keyword-event consumer processes the generated events', () => {
       beforeAll(async () => {
+        const claimedIds = new Set()
+        vi.mocked(getMetadataCorrectionPublishCollection).mockResolvedValue({
+          updateOne: vi.fn(async (filter, update) => {
+            const id = update.$addToSet.collectionConceptIds
+            if (claimedIds.has(id)) {
+              return { modifiedCount: 0 }
+            }
+
+            claimedIds.add(id)
+
+            return { modifiedCount: 1 }
+          })
+        })
+
         vi.mocked(getCmrCollectionConceptIds).mockResolvedValue(
           collectionConceptIds
         )
@@ -401,7 +421,8 @@ describe('when running the metadata correction workflow end to end', () => {
               MessageId: `published-keyword-event-${index + 1}`,
               Message: JSON.stringify({
                 ...keywordEvent,
-                VersionName: 'Draft'
+                VersionName: 'Draft',
+                PublishId: 'end-to-end-publish'
               })
             })
           }))
@@ -411,10 +432,25 @@ describe('when running the metadata correction workflow end to end', () => {
           .map(([metadataCorrectionRequest]) => metadataCorrectionRequest)
       })
 
-      test('should publish one collection correction request for every generated event', () => {
-        expect(publishMetadataCorrectionRequest).toHaveBeenCalledTimes(
-          keywordEvents.length * collectionConceptIds.length
-        )
+      test('should publish one update request per collection across all generated update events', () => {
+        const updates = metadataCorrectionRequests.filter(({ keywordEvent }) => (
+          keywordEvent.eventType === 'UPDATED'
+        ))
+
+        expect(updates.map(({ collectionConceptId }) => collectionConceptId).sort())
+          .toEqual([...collectionConceptIds].sort())
+      })
+
+      test('should keep every generated deletion event in a separate collection request', () => {
+        const deletions = metadataCorrectionRequests.filter(({ keywordEvent }) => (
+          keywordEvent.eventType === 'DELETED'
+        ))
+        const expected = keywordEvents.filter(({ EventType }) => EventType === 'DELETED')
+          .flatMap(({ UUID }) => collectionConceptIds.map((id) => `${id}:${UUID}`))
+
+        expect(deletions.map(({ collectionConceptId, keywordEvent }) => (
+          `${collectionConceptId}:${keywordEvent.uuid}`
+        )).sort()).toEqual(expected.sort())
       })
 
       describe('when the metadata-correction service processes requests by native format', () => {
@@ -638,7 +674,6 @@ describe('when running the metadata correction workflow end to end', () => {
             const metadataCorrectionRequest = metadataCorrectionRequests.find((request) => (
               request.collectionConceptId === dif10CollectionConceptId
               && request.keywordEvent.eventType === 'UPDATED'
-              && request.keywordEvent.uuid === 'd1996d91-e824-4b24-b94e-3aae4543b63b'
             ))
 
             await metadataCorrectionService({
@@ -926,7 +961,6 @@ describe('when running the metadata correction workflow end to end', () => {
               collectionConceptId, keywordEvent
             }) => (
               collectionConceptId === iso19115CollectionConceptId
-              && keywordEvent.scheme === 'rucontenttype'
               && keywordEvent.eventType === 'UPDATED'
             ))
             await metadataCorrectionService({
