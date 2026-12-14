@@ -158,6 +158,7 @@ vi.mock('@/shared/sparqlRequest')
 
 describe('publisher handler', () => {
   const mockEvent = {
+    id: 'publish-1',
     detail: {
       versionName: 'v1.0.0',
       publishDate: '2023-06-01T12:00:00.000Z'
@@ -218,6 +219,61 @@ describe('publisher handler', () => {
     vi.spyOn(logger, 'error').mockImplementation(() => {})
     vi.spyOn(logger, 'info').mockImplementation(() => {})
     vi.spyOn(logger, 'warn').mockImplementation(() => {})
+  })
+
+  describe('when identifying a publication for update deduplication', () => {
+    beforeEach(() => {
+      mockPublishKeywordEvents([
+        createInsertedScienceKeywordEvent({
+          uuid: 'uuid1',
+          keywordObject: SCIENCE_PATH_ONE_KEYWORD
+        }),
+        createInsertedScienceKeywordEvent({
+          uuid: 'uuid2',
+          keywordObject: SCIENCE_PATH_TWO_KEYWORD
+        })
+      ])
+    })
+
+    test('should give every keyword event the same EventBridge publish ID', async () => {
+      await publisher({
+        ...mockEvent,
+        id: 'publish-1'
+      })
+
+      expect(publishKeywordEvent.mock.calls.map(([event]) => event.PublishId))
+        .toEqual(['publish-1', 'publish-1'])
+    })
+
+    test('should distinguish publications with the same version name and timestamp', async () => {
+      await publisher(mockEvent)
+      await publisher({
+        ...mockEvent,
+        id: 'publish-2'
+      })
+
+      const ids = publishKeywordEvent.mock.calls.map(([event]) => event.PublishId)
+      expect(ids).toEqual(['publish-1', 'publish-1', 'publish-2', 'publish-2'])
+    })
+
+    test('should reject a missing EventBridge ID before changing the published version', async () => {
+      await expect(publisher({ detail: mockEvent.detail }))
+        .rejects.toThrow('EventBridge event.id is required')
+
+      expect(sparqlRequest).not.toHaveBeenCalled()
+      expect(publishKeywordEvent).not.toHaveBeenCalled()
+    })
+
+    test('should reject a blank EventBridge ID before changing the published version', async () => {
+      await expect(publisher({
+        ...mockEvent,
+        id: ' '
+      }))
+        .rejects.toThrow('EventBridge event.id is required')
+
+      expect(sparqlRequest).not.toHaveBeenCalled()
+      expect(publishKeywordEvent).not.toHaveBeenCalled()
+    })
   })
 
   test('successfully processes publish events with generated keyword events', async () => {
@@ -452,7 +508,7 @@ describe('publisher handler', () => {
       source: 'publisher',
       outcome: 'cmr-keyword-refresh-failed',
       error,
-      messageId: undefined,
+      messageId: mockEvent.id,
       publishedVersionName: 'v1.0.0',
       workflowContext: {
         schemes: ['science_keywords'],
@@ -772,7 +828,7 @@ describe('publisher handler', () => {
       source: 'publisher',
       outcome: 'publisher-failed',
       error,
-      messageId: undefined,
+      messageId: mockEvent.id,
       publishedVersionName: 'v1.0.0'
     })
 

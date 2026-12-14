@@ -1,3 +1,4 @@
+import { claimMetadataCorrectionUpdate } from '@/shared/claimMetadataCorrectionUpdate'
 import { filterEnabledProviderCollectionConceptIds } from '@/shared/cmrWritebackProviders'
 import { formatKeywordObjectForLog } from '@/shared/formatKeywordObjectForLog'
 import { getCmrCollectionConceptIds } from '@/shared/getCmrCollectionConceptIds'
@@ -99,12 +100,30 @@ const publishCollectionCorrectionRequests = async (
   messageId
 ) => {
   await Promise.all(collectionConceptIds.map(async (collectionConceptId) => {
-    const metadataCorrectionRequest = buildMetadataCorrectionRequest(
-      collectionConceptId,
-      keywordEvent
-    )
-
     try {
+      // Queue each collection once per publish for updates: the worker checks all its keywords.
+      // Always queue deletions because the worker needs each deletion event.
+      // Process older events without PublishId normally; we cannot safely deduplicate them.
+      if (String(keywordEvent.EventType).toUpperCase() === 'UPDATED' && keywordEvent.PublishId) {
+        const claimed = await claimMetadataCorrectionUpdate(
+          keywordEvent.PublishId,
+          collectionConceptId
+        )
+
+        if (!claimed) {
+          logger.info('[consumer] Skipping collection update already claimed for publish', {
+            publishId: keywordEvent.PublishId,
+            collectionConceptId
+          })
+
+          return
+        }
+      }
+
+      const metadataCorrectionRequest = buildMetadataCorrectionRequest(
+        collectionConceptId,
+        keywordEvent
+      )
       const publishResult = await publishMetadataCorrectionRequest(metadataCorrectionRequest)
 
       logger.info(
@@ -116,8 +135,16 @@ const publishCollectionCorrectionRequests = async (
         + `topicArn=${publishResult.topicArn || 'n/a'}`
       )
     } catch (error) {
+      const metadataCorrectionRequest = buildMetadataCorrectionRequest(
+        collectionConceptId,
+        keywordEvent
+      )
+
+      // Keep recovery identifiers in CloudWatch even if DocumentDB cannot store the failure audit.
       logger.error('[consumer] Failed to publish metadata correction request', {
         collectionConceptId,
+        publishId: keywordEvent.PublishId || 'n/a',
+        publishedVersionName: metadataCorrectionRequest.publishedVersionName || 'n/a',
         messageId: messageId || 'n/a',
         eventType: metadataCorrectionRequest.keywordEvent.eventType || 'n/a',
         scheme: metadataCorrectionRequest.keywordEvent.scheme || 'n/a',
@@ -141,6 +168,8 @@ const publishCollectionCorrectionRequests = async (
       } catch (auditError) {
         logger.error('[consumer] Failed to persist correction request publish failure', {
           collectionConceptId,
+          publishId: keywordEvent.PublishId || 'n/a',
+          publishedVersionName: metadataCorrectionRequest.publishedVersionName || 'n/a',
           messageId: messageId || 'n/a',
           error: serializeError(auditError)
         })

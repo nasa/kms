@@ -124,20 +124,22 @@ const emitCachingEvent = async ({ versionName, publishDate, keywordEvents }) => 
  * @async
  * @param {Array<Object>} keywordEvents - Keyword event payloads to publish.
  * @param {string} versionName - Unique KMS version being published.
+ * @param {string} publishId - Identity shared by all events from this publication.
  * @returns {Promise<{
  *   attemptedCount: number,
  *   publishedCount: number,
  *   failedEvents: Array<{ keywordEvent: Object, error: string }>
  * }>} SNS publish summary for the completed batch.
  */
-const publishKeywordEvents = async (keywordEvents, versionName) => keywordEvents.reduce(
+const publishKeywordEvents = async (keywordEvents, versionName, publishId) => keywordEvents.reduce(
   async (summaryPromise, keywordEvent) => {
     const summary = await summaryPromise
 
     try {
       const publishResult = await publishKeywordEvent({
         ...keywordEvent,
-        VersionName: versionName
+        VersionName: versionName,
+        PublishId: publishId
       })
 
       logger.info('[publisher] Published keyword event', {
@@ -206,6 +208,7 @@ const publishKeywordEvents = async (keywordEvents, versionName) => keywordEvents
  * @async
  * @function publisher
  * @param {Object} event - EventBridge event object.
+ * @param {string} event.id - EventBridge publication identifier.
  * @param {Object} event.detail - Event detail containing versionName and publishDate.
  * @param {string} event.detail.versionName - The name of the published version.
  * @param {string} event.detail.publishDate - ISO timestamp of the publish operation.
@@ -215,6 +218,7 @@ const publishKeywordEvents = async (keywordEvents, versionName) => keywordEvents
  * @example
  * // EventBridge event format
  * const event = {
+ *   id: 'eventbridge-publication-id',
  *   detail: {
  *     versionName: 'v1.0.0',
  *     publishDate: '2023-06-01T12:00:00.000Z'
@@ -234,6 +238,10 @@ export const publisher = async (event, context) => {
 
     if (!publishDate) {
       throw new Error('publishDate is required in event.detail')
+    }
+
+    if (typeof event.id !== 'string' || !event.id.trim()) {
+      throw new Error('EventBridge event.id is required')
     }
 
     logger.info(`[publisher] Starting analysis for version=${versionName}`)
@@ -411,7 +419,8 @@ export const publisher = async (event, context) => {
         postPublishFailures.push(skipMessage)
         logger.warn(`[publisher] ${skipMessage}`)
       } else if (cmrCacheReady) {
-        const publishSummary = await publishKeywordEvents(keywordEvents, versionName)
+        // Use the EventBridge ID so separate publishes remain independent, even with the same name.
+        const publishSummary = await publishKeywordEvents(keywordEvents, versionName, event.id)
         keywordEventsPublished = publishSummary.publishedCount
         keywordEventPublishFailures = publishSummary.failedEvents.length
 

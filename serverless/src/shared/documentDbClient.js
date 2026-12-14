@@ -192,4 +192,12 @@ export const getDatabaseMigrationsCollection = async () => {
   return client.db(databaseName).collection(collectionName)
 }
 
+/** Returns update-request claims, separate from correction audit history. */
+export const getMetadataCorrectionPublishCollection = async () => {
+  const client = await getDocumentDbClient()
+  const databaseName = process.env.DOCUMENTDB_DATABASE_NAME || DEFAULT_DATABASE_NAME
+
+  return client.db(databaseName).collection('metadataCorrectionPublishes')
+}
+
 export default getDocumentDbClient
