@@ -317,6 +317,89 @@ describe('when applying DIF10 metadata corrections', () => {
   })
 })
 
+describe('when expanding a DIF10 keyword hierarchy', () => {
+  test('should insert the new water vapor level before provider detail and preserve unrelated XML', async () => {
+    const metadataPayload = `<DIF xmlns="http://gcmd.gsfc.nasa.gov/Aboutus/xml/dif/">
+  <Science_Keywords>
+    <Category>EARTH SCIENCE</Category>
+    <Topic>ATMOSPHERE</Topic>
+    <Term>ATMOSPHERIC WATER VAPOR</Term>
+    <Variable_Level_1>WATER VAPOR</Variable_Level_1>
+    <!-- Provider detail -->
+    <Detailed_Variable>Local observations &amp; notes</Detailed_Variable>
+  </Science_Keywords>
+  <ISO_Topic_Category>environment</ISO_Topic_Category>
+</DIF>`
+    const oldKeywordObject = {
+      Category: 'EARTH SCIENCE',
+      Topic: 'ATMOSPHERE',
+      Term: 'ATMOSPHERIC WATER VAPOR',
+      VariableLevel1: 'WATER VAPOR'
+    }
+    const { correctedMetadata } = await applyDif10MetadataCorrections({
+      metadataPayload,
+      corrections: [{
+        scheme: 'sciencekeywords',
+        oldKeywordObject,
+        newKeywordObject: {
+          ...oldKeywordObject,
+          VariableLevel1: 'WATER VAPOR INDICATORS',
+          VariableLevel2: 'WATER VAPOR'
+        }
+      }]
+    })
+
+    expect(correctedMetadata).toContain(metadataPayload.replace(
+      '<Variable_Level_1>WATER VAPOR</Variable_Level_1>',
+      `<Variable_Level_1>WATER VAPOR INDICATORS</Variable_Level_1>
+    <Variable_Level_2>WATER VAPOR</Variable_Level_2>`
+    ))
+  })
+
+  test('should fill missing location and time levels before existing later fields', async () => {
+    const metadataPayload = `<DIF>
+  <Temporal_Coverage><Paleo_DateTime><Chronostratigraphic_Unit>
+    <Eon>PHANEROZOIC</Eon><Period>QUATERNARY</Period>
+  </Chronostratigraphic_Unit></Paleo_DateTime></Temporal_Coverage>
+  <Location>
+    <Location_Category>CONTINENT</Location_Category><Detailed_Location>Local station</Detailed_Location>
+  </Location>
+</DIF>`
+    const time = {
+      Eon: 'PHANEROZOIC',
+      Period: 'QUATERNARY'
+    }
+    const location = { LocationCategory: 'CONTINENT' }
+    const { correctedMetadata } = await applyDif10MetadataCorrections({
+      metadataPayload,
+      corrections: [
+        {
+          scheme: 'chronounits',
+          oldKeywordObject: time,
+          newKeywordObject: {
+            ...time,
+            Era: 'CENOZOIC'
+          }
+        },
+        {
+          scheme: 'locations',
+          oldKeywordObject: location,
+          newKeywordObject: {
+            ...location,
+            LocationType: 'ANTARCTICA',
+            LocationSubregion1: 'ROSS ISLAND'
+          }
+        }
+      ]
+    })
+
+    expect(correctedMetadata).toContain(metadataPayload
+      .replace('<Period>', '<Era>CENOZOIC</Era><Period>')
+      .replace('<Detailed_Location>', '<Location_Type>ANTARCTICA</Location_Type>'
+        + '<Location_Subregion1>ROSS ISLAND</Location_Subregion1><Detailed_Location>'))
+  })
+})
+
 describe('when correcting a DIF10 record', () => {
   test('should return a corrected DIF10', async () => {
     const mockDIF10Xml = readFileSync(

@@ -3,7 +3,10 @@ import {
   CSV_FIELDS,
   ECHO10_FIELDS
 } from './redis-path-store/helpers/constants'
-import XmlMetadataPathEditor, { sequentialValueReplace } from './XmlMetadataPathEditor'
+import XmlMetadataPathEditor, {
+  reorderFields,
+  sequentialValueReplace
+} from './XmlMetadataPathEditor'
 import { trimString } from './XmlUtils'
 
 const RELATED_URL_SUBTYPE_ABBREVIATIONS = new Map([
@@ -107,7 +110,9 @@ export const ECHO10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       ECHO10_FIELDS.sciencekeywords,
       CONTROLLED_SCIENCE_KEYWORD_FIELDS
-    )
+    ),
+    // ECHO10 nests levels 2 and 3 inside level 1; only level 1 is a sibling of detail.
+    afterReplace: reorderFields(['VariableLevel1Keyword', 'DetailedVariableKeyword'])
   }),
   locations: (editor, correction) => {
     const oldValue = getLocationLeafValue(correction.oldKeywordObject)
@@ -216,7 +221,15 @@ export const ECHO10_SCHEME_EDITORS = {
           key: 'newLongName'
         }
       }
-    ]
+    ],
+    afterReplace: reorderFields([
+      'LongName',
+      'Technique',
+      'NumberOfSensors',
+      'Characteristics',
+      'Sensors',
+      'OperationModes'
+    ])
   }),
   projects: blockScheme({
     nodeXPath: '//Collection/Campaigns/Campaign',
@@ -246,7 +259,8 @@ export const ECHO10_SCHEME_EDITORS = {
           key: 'newLongName'
         }
       }
-    ]
+    ],
+    afterReplace: reorderFields(['LongName', 'StartDate', 'EndDate'])
   }),
   providers: blockScheme({
     nodeXPath: '//Collection/Contacts/Contact',
@@ -325,7 +339,14 @@ export const ECHO10_SCHEME_EDITORS = {
           key: CSV_FIELDS.shortName
         }
       }
-    ]
+    ],
+    afterReplace: reorderFields([
+      'OrganizationName',
+      'OrganizationAddresses',
+      'OrganizationPhones',
+      'OrganizationEmails',
+      'ContactPersons'
+    ])
   }),
   rucontenttype: (editor, correction) => {
     const oldKeyword = correction.oldKeywordObject || {}

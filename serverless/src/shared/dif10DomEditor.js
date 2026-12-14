@@ -4,7 +4,10 @@ import {
   CSV_FIELDS,
   DIF10_FIELDS
 } from './redis-path-store/helpers/constants'
-import XmlMetadataPathEditor, { sequentialValueReplace } from './XmlMetadataPathEditor'
+import XmlMetadataPathEditor, {
+  reorderFields,
+  sequentialValueReplace
+} from './XmlMetadataPathEditor'
 
 // Wrap a block-style scheme config in the shared editor contract used by the DIF10 delegate.
 const blockScheme = (config) => (editor, correction) => editor.updateBlockNode(correction, config)
@@ -67,7 +70,8 @@ export const DIF10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       DIF10_FIELDS.sciencekeywords,
       CONTROLLED_SCIENCE_KEYWORD_FIELDS
-    )
+    ),
+    afterReplace: reorderFields([...DIF10_FIELDS.sciencekeywords, 'Detailed_Variable'])
   }),
   locations: blockScheme({
     nodeXPath: '//DIF/Location',
@@ -80,7 +84,8 @@ export const DIF10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       DIF10_FIELDS.locations,
       CONTROLLED_LOCATION_KEYWORD_FIELDS
-    )
+    ),
+    afterReplace: reorderFields([...DIF10_FIELDS.locations, 'Detailed_Location'])
   }),
   chronounits: blockScheme({
     nodeXPath: '//DIF/Temporal_Coverage/Paleo_DateTime/Chronostratigraphic_Unit',
@@ -91,7 +96,8 @@ export const DIF10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       DIF10_FIELDS.chronounits,
       CSV_FIELDS.chronounits
-    )
+    ),
+    afterReplace: reorderFields(DIF10_FIELDS.chronounits)
   }),
   platforms: blockScheme({
     // The platform CSV Category maps to the native DIF10 <Type> field.

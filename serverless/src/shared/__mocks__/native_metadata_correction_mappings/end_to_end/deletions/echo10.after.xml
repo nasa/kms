@@ -215,6 +215,12 @@
     <ScienceKeywords>
         <ScienceKeyword>
             <CategoryKeyword>EARTH SCIENCE</CategoryKeyword>
+            <TopicKeyword>ATMOSPHERE</TopicKeyword>
+            <TermKeyword>ATMOSPHERIC ELECTRICITY</TermKeyword>
+            <DetailedVariableKeyword>Local observations</DetailedVariableKeyword>
+        </ScienceKeyword>
+        <ScienceKeyword>
+            <CategoryKeyword>EARTH SCIENCE</CategoryKeyword>
             <TopicKeyword>TERRESTRIAL HYDROSPHERE</TopicKeyword>
             <TermKeyword>SNOW/ICE</TermKeyword>
             <VariableLevel1Keyword>
@@ -261,7 +267,6 @@
             <Instruments>
                 <Instrument>
                     <ShortName>AMSR-E</ShortName>
-                    <LongName>Advanced Microwave Scanning Radiometer-EOS</LongName>
                     <Technique>Broadband scanning radiometry</Technique>
                     <NumberOfSensors>1</NumberOfSensors>
                 </Instrument>
@@ -359,7 +364,6 @@
     <Campaigns>
         <Campaign>
             <ShortName>AMSRICE06</ShortName>
-            <LongName>Advanced Microwave Scanning Radiometer Sea Ice Product Validation</LongName>
             <StartDate>2000-01-01T00:00:00.000Z</StartDate>
             <EndDate>2018-01-01T00:00:00.000Z</EndDate>
         </Campaign>

@@ -8,6 +8,64 @@
       "action": "replace",
       "oldKeywordObject": {
         "Category": "EARTH SCIENCE",
+        "Topic": "ATMOSPHERE",
+        "Term": "ATMOSPHERIC WATER VAPOR",
+        "VariableLevel1": "WATER VAPOR",
+        "VariableLevel2": "",
+        "VariableLevel3": ""
+      },
+      "newKeywordObject": {
+        "Category": "EARTH SCIENCE",
+        "Topic": "ATMOSPHERE",
+        "Term": "ATMOSPHERIC WATER VAPOR",
+        "VariableLevel1": "WATER VAPOR INDICATORS",
+        "VariableLevel2": "WATER VAPOR",
+        "VariableLevel3": ""
+      }
+    },
+    {
+      "scheme": "locations",
+      "action": "replace",
+      "oldKeywordObject": {
+        "LocationCategory": "CONTINENT",
+        "LocationType": "NORTH AMERICA",
+        "LocationSubregion1": "",
+        "LocationSubregion2": "",
+        "LocationSubregion3": ""
+      },
+      "newKeywordObject": {
+        "LocationCategory": "CONTINENT",
+        "LocationType": "NORTH AMERICA",
+        "LocationSubregion1": "CANADA",
+        "LocationSubregion2": "",
+        "LocationSubregion3": ""
+      }
+    },
+    {
+      "scheme": "chronounits",
+      "action": "replace",
+      "oldKeywordObject": {
+        "Eon": "PHANEROZOIC",
+        "Era": "",
+        "Period": "QUATERNARY",
+        "Epoch": "",
+        "Age": "",
+        "SubAge": ""
+      },
+      "newKeywordObject": {
+        "Eon": "PHANEROZOIC",
+        "Era": "CENOZOIC",
+        "Period": "QUATERNARY",
+        "Epoch": "",
+        "Age": "",
+        "SubAge": ""
+      }
+    },
+    {
+      "scheme": "sciencekeywords",
+      "action": "replace",
+      "oldKeywordObject": {
+        "Category": "EARTH SCIENCE",
         "Topic": "OCEANS",
         "Term": "MARINE SEDIMENTS",
         "VariableLevel1": "",

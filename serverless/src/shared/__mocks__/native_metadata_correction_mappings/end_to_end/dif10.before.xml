@@ -14,6 +14,14 @@
     </Personnel>
     <Science_Keywords>
         <Category>EARTH SCIENCE</Category>
+        <Topic>ATMOSPHERE</Topic>
+        <Term>ATMOSPHERIC WATER VAPOR</Term>
+        <Variable_Level_1>WATER VAPOR</Variable_Level_1>
+        <!-- Provider-specific observation -->
+        <Detailed_Variable>Water vapor at 2 m</Detailed_Variable>
+    </Science_Keywords>
+    <Science_Keywords>
+        <Category>EARTH SCIENCE</Category>
         <Topic>OCEANS</Topic>
         <Term>MARINE SEDIMENTS</Term>
     </Science_Keywords>
@@ -63,6 +71,10 @@
         <Paleo_DateTime>
             <Chronostratigraphic_Unit>
                 <Eon>PHANEROZOIC</Eon>
+                <Period>QUATERNARY</Period>
+            </Chronostratigraphic_Unit>
+            <Chronostratigraphic_Unit>
+                <Eon>PHANEROZOIC</Eon>
                 <Era>CENOZOIC</Era>
                 <Period>QUATERNARY</Period>
                 <Epoch>HOLOCENE</Epoch>
@@ -85,6 +97,11 @@
         <Location_Category>CONTINENT</Location_Category>
         <Location_Type>ANTARCTICA</Location_Type>
         <Detailed_Location>MCMURDO SOUND_SHOULD_DELETE</Detailed_Location>
+    </Location>
+    <Location>
+        <Location_Category>CONTINENT</Location_Category>
+        <Location_Type>NORTH AMERICA</Location_Type>
+        <Detailed_Location>Field station</Detailed_Location>
     </Location>
     <Location>
         <Location_Category>GEOGRAPHIC REGION</Location_Category>

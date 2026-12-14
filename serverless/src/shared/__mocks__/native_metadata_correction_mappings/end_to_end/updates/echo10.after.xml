@@ -221,6 +221,13 @@
     </Contacts>
     <ScienceKeywords>
         <ScienceKeyword>
+            <CategoryKeyword>EARTH SCIENCE</CategoryKeyword>
+            <TopicKeyword>ATMOSPHERE</TopicKeyword>
+            <TermKeyword>ATMOSPHERIC ELECTRICITY</TermKeyword>
+            <VariableLevel1Keyword><Value>LIGHTNING</Value></VariableLevel1Keyword>
+            <DetailedVariableKeyword>Local observations</DetailedVariableKeyword>
+        </ScienceKeyword>
+        <ScienceKeyword>
             <CategoryKeyword>EARTH SCIENCE_CHANGED</CategoryKeyword>
             <TopicKeyword>TERRESTRIAL HYDROSPHERE_CHANGED</TopicKeyword>
             <TermKeyword>SNOW/ICE_CHANGED</TermKeyword>

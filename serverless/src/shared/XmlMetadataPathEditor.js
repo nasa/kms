@@ -10,6 +10,7 @@ import {
 
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>'
 const ELEMENT_NODE = 1
+const TEXT_NODE = 3
 
 /**
  * Normalizes text for case-insensitive XML node matching while preserving write-time casing.
@@ -79,6 +80,36 @@ export const sequentialValueReplace = (fieldPaths, valueKeys = fieldPaths) => fi
     }
   })
 )
+
+// The XML setter appends missing fields. Move only out-of-order fields,
+// leaving existing siblings and their leading comments/whitespace together.
+export const reorderFields = (fieldOrder) => (editor, node) => {
+  const ordered = []
+  editor.getElementChildren(node).forEach((child) => {
+    const rank = fieldOrder.indexOf(child.localName)
+    if (rank === -1) return
+
+    const index = ordered.findIndex((field) => fieldOrder.indexOf(field.localName) > rank)
+    if (index === -1) {
+      ordered.push(child)
+
+      return
+    }
+
+    let before = ordered[index]
+    while (before.previousSibling && !before.previousSibling.tagName) {
+      before = before.previousSibling
+    }
+
+    // Match the surrounding indentation without adding whitespace to compact XML.
+    if (before.nodeType === TEXT_NODE && /^\s*\n\s*$/.test(before.nodeValue)) {
+      node.insertBefore(before.cloneNode(false), before)
+    }
+
+    node.insertBefore(child, before)
+    ordered.splice(index, 0, child)
+  })
+}
 
 /**
  * Generic XML editor for metadata formats whose controlled keyword content can be described as:
