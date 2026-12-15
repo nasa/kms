@@ -41,20 +41,11 @@ const platformTypes = new Map([
 ].map((type) => [type.toLowerCase(), type]))
 
 const resolvePlatformType = ({ correction, editor, targetNode }) => {
-  const basis = trimString(correction.newKeywordObject?.Basis).toLowerCase()
-  const category = trimString(correction.newKeywordObject?.Category).toLowerCase()
-
-  if (basis === 'water-based platforms' && category === 'vessels') {
-    return 'In Situ Ocean-based Platforms'
-  }
-
-  if (basis === 'air-based platforms' && category === 'propeller') {
-    return 'Aircraft'
-  }
-
-  // Unmapped and empty categories must never overwrite or remove a valid native Type.
-  const currentType = editor.getNestedText(targetNode, DIF10_FIELDS.platformType)
-  const type = platformTypes.get(category) ?? platformTypes.get(currentType.toLowerCase())
+  // A KMS category can be more specific than a DIF10 type. Keep the native
+  // classification whenever the category falls outside the schema's enum.
+  const category = trimString(correction.newKeywordObject?.[CSV_FIELDS.category]).toLowerCase()
+  const currentType = editor.getNestedText(targetNode, DIF10_FIELDS.platformType).toLowerCase()
+  const type = platformTypes.get(category) ?? platformTypes.get(currentType)
 
   if (!type) {
     throw new Error(`Cannot resolve required DIF10 Platform Type for ${correction.oldKeywordObject.ShortName}`)

@@ -376,9 +376,10 @@ That reads as:
   - `newLongName` into an existing `<Long_Name>`, removing it when the replacement is empty or omitted
 
 DIF10 restricts platform types to [PlatformTypeEnum](https://github.com/nasa/Common-Metadata-Repository/blob/b76199c548f3a1d95a968791cef55fafbb150b7b/umm-spec-lib/resources/xml-schemas/dif10/UmmCommon_1.2.xsd#L137-L161).
-The editor maps `Water-based Platforms > Vessels` to `In Situ Ocean-based Platforms` and
-`Air-based Platforms > Propeller` to `Aircraft`. Categories that match the enum use its exact casing.
-For other or empty categories, the editor retains a recognized native type using schema casing.
+The editor uses the published category only when it matches an allowed type, ignoring case and
+surrounding whitespace. Otherwise it keeps the collection's existing type, including `Not provided`.
+For example, changing `SHIPS` to `Ships` leaves `In Situ Ocean-based Platforms` in place because
+`Vessels` isn't a DIF10 type. The editor uses the schema's exact capitalization in either case.
 If neither value resolves, the correction fails before writeback and the audit identifies the platform.
 
 ### Writing A New Config For Another XML Format
