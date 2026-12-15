@@ -592,7 +592,8 @@ export class XmlMetadataPathEditor {
    *
    * Standard scheme configs compare ordered XML field paths against `oldKeywordObject`, while
    * custom find callbacks can synthesize comparison objects for combined-format fields like
-   * `URLContentType : Type : Subtype`.
+   * `URLContentType : Type : Subtype`. An optional `find.getPreferredIndex(correction)`
+   * picks which candidate to check first when multiple nodes could match.
    *
    * @param {Object} correction Correction descriptor being applied.
    * @param {Object} config Scheme-specific node find configuration.
@@ -640,7 +641,7 @@ export class XmlMetadataPathEditor {
       )
 
       if (hasAnyObjectValue(findValueObject)) {
-        const matchedNode = nodes.find((node) => {
+        const matchesKeyword = (node) => {
           const nodeValueObject = normalizeValueObject(
             typeof config.find.getNodeValueObject === 'function'
               ? config.find.getNodeValueObject({
@@ -666,13 +667,16 @@ export class XmlMetadataPathEditor {
             normalizeComparableText(nodeValueObject[valueKey])
             === normalizeComparableText(findValueObject[valueKey])
           ))
-        })
-
-        if (matchedNode) {
-          return matchedNode
         }
 
-        return null
+        // A position can distinguish duplicate names, but a stale index must never
+        // override the keyword match (e.g. after an earlier deletion).
+        const index = config.find.getPreferredIndex?.(correction)
+        if (Number.isInteger(index) && nodes[index] && matchesKeyword(nodes[index])) {
+          return nodes[index]
+        }
+
+        return nodes.find(matchesKeyword) || null
       }
     }
 

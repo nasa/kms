@@ -5,6 +5,7 @@ import {
   DIF10_FIELDS
 } from './redis-path-store/helpers/constants'
 import XmlMetadataPathEditor, { sequentialValueReplace } from './XmlMetadataPathEditor'
+import { trimString } from './XmlUtils'
 
 // Wrap a block-style scheme config in the shared editor contract used by the DIF10 delegate.
 const blockScheme = (config) => (editor, correction) => editor.updateBlockNode(correction, config)
@@ -19,6 +20,55 @@ const scalarScheme = (config) => (editor, correction) => editor.updateScalarNode
 const existingField = (fieldPath) => ({ editor, targetNode }) => (
   Boolean(editor.getNestedElement(targetNode, fieldPath))
 )
+
+// PlatformTypeEnum in UmmCommon_1.2.xsd, included by CMR's dif_v10.2.xsd.
+// Keep the exact schema spelling even when the published keyword is uppercase.
+const platformTypes = new Map([
+  'Not provided',
+  'Not applicable',
+  'Aircraft',
+  'Balloons/Rockets',
+  'Earth Observation Satellites',
+  'In Situ Land-based Platforms',
+  'In Situ Ocean-based Platforms',
+  'Interplanetary Spacecraft',
+  'Maps/Charts/Photographs',
+  'Models/Analyses',
+  'Navigation Platforms',
+  'Solar/Space Observation Satellites',
+  'Space Stations/Manned Spacecraft',
+  'Space Stations/Crewed Spacecraft'
+].map((type) => [type.toLowerCase(), type]))
+
+const resolvePlatformType = ({ correction, editor, targetNode }) => {
+  const basis = trimString(correction.newKeywordObject?.Basis).toLowerCase()
+  const category = trimString(correction.newKeywordObject?.Category).toLowerCase()
+
+  if (basis === 'water-based platforms' && category === 'vessels') {
+    return 'In Situ Ocean-based Platforms'
+  }
+
+  if (basis === 'air-based platforms' && category === 'propeller') {
+    return 'Aircraft'
+  }
+
+  // Unmapped and empty categories must never overwrite or remove a valid native Type.
+  const currentType = editor.getNestedText(targetNode, DIF10_FIELDS.platformType)
+  const type = platformTypes.get(category) ?? platformTypes.get(currentType.toLowerCase())
+
+  if (!type) {
+    throw new Error(`Cannot resolve required DIF10 Platform Type for ${correction.oldKeywordObject.ShortName}`)
+  }
+
+  return type
+}
+
+const ensurePlatformTypeFirst = (editor, platform) => {
+  // The shared setter appends missing fields. DIF10 requires Type before Short_Name.
+  const type = editor.getDirectChildElement(platform, DIF10_FIELDS.platformType)
+  const [first] = editor.getElementChildren(platform)
+  if (type !== first) platform.insertBefore(type, first)
+}
 
 /**
  * DIF10 scheme configuration for the shared XML path editor.
@@ -94,20 +144,21 @@ export const DIF10_SCHEME_EDITORS = {
     )
   }),
   platforms: blockScheme({
-    // The platform CSV Category maps to the native DIF10 <Type> field.
     nodeXPath: '//DIF/Platform',
     find: {
+      // Two platforms can have the same short name after a case correction.
+      getPreferredIndex: ({ action, ummPath }) => (
+        action === 'replace' && ummPath?.[0] === 'Platforms' ? ummPath[1] : undefined
+      ),
       fieldPaths: [DIF10_FIELDS.shortName],
       valueKeys: [CSV_FIELDS.shortName]
     },
     replace: [
       {
-        // XML field to write to
         fieldPath: DIF10_FIELDS.platformType,
         source: {
-          // Key from newKeywordObject to read from
-          type: 'value',
-          key: CSV_FIELDS.category
+          type: 'computed',
+          getValue: resolvePlatformType
         }
       },
       {
@@ -150,7 +201,8 @@ export const DIF10_SCHEME_EDITORS = {
           key: 'newLongName'
         }
       }
-    ]
+    ],
+    afterReplace: ensurePlatformTypeFirst
   }),
   instruments: blockScheme({
     nodeXPath: '//DIF/Platform/Instrument',

@@ -332,7 +332,7 @@ If you are trying to understand a config file like `serverless/src/shared/dif10D
    - `sequentialValueReplace(...)` is the compact “XML field order on the left, keyword-object key order on the right” helper
    - `source.type: 'value'` means “take this value from `newKeywordObject`”
    - `source.type: 'param'` means “take this value from another correction property such as `newLongName`”
-   - `replace` is always about writing the correction's new/replacement value, not re-reading the old one
+   - `source.type: 'computed'` uses a function that can consult the correction and the matched XML node
 5. Look for cleanup hooks:
    - `removeNodeIfEmptyAfterReplace` removes the matched block if a replace clears all of its child fields
    - `removeEmptyParent` prunes an otherwise-empty parent container after a leaf delete
@@ -350,7 +350,7 @@ platforms: blockScheme({
   replace: [
     {
       fieldPath: 'Type',
-      source: { type: 'value', key: 'Type' }
+      source: { type: 'computed', getValue: resolvePlatformType }
     },
     {
       fieldPath: 'Short_Name',
@@ -358,20 +358,28 @@ platforms: blockScheme({
     },
     {
       fieldPath: 'Long_Name',
+      condition: existingField('Long_Name'),
       source: { type: 'param', key: 'newLongName' }
     }
-  ]
+  ],
+  afterReplace: ensurePlatformTypeFirst
 })
 ```
 
 That reads as:
 
 - search all `<Platform>` nodes
-- match the one whose current `Short_Name` matches `oldKeywordObject.ShortName`
+- match the current `Short_Name` against `oldKeywordObject.ShortName`. For replacements, try the platform at the UMM index first so two platforms with the same name can be corrected independently. If the index is missing, out of range or points to a different name, search by short name as usual.
 - on replace, write:
-  - `newKeywordObject.Type` into `<Type>`
+  - a schema-supported platform type into `<Type>` before `<Short_Name>`
   - `newKeywordObject.ShortName` into `<Short_Name>`
-  - `newLongName` into `<Long_Name>`
+  - `newLongName` into an existing `<Long_Name>`, removing it when the replacement is empty or omitted
+
+DIF10 restricts platform types to [PlatformTypeEnum](https://github.com/nasa/Common-Metadata-Repository/blob/b76199c548f3a1d95a968791cef55fafbb150b7b/umm-spec-lib/resources/xml-schemas/dif10/UmmCommon_1.2.xsd#L137-L161).
+The editor maps `Water-based Platforms > Vessels` to `In Situ Ocean-based Platforms` and
+`Air-based Platforms > Propeller` to `Aircraft`. Categories that match the enum use its exact casing.
+For other or empty categories, the editor retains a recognized native type using schema casing.
+If neither value resolves, the correction fails before writeback and the audit identifies the platform.
 
 ### Writing A New Config For Another XML Format
 
