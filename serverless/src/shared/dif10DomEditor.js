@@ -4,7 +4,11 @@ import {
   CSV_FIELDS,
   DIF10_FIELDS
 } from './redis-path-store/helpers/constants'
-import XmlMetadataPathEditor, { sequentialValueReplace } from './XmlMetadataPathEditor'
+import XmlMetadataPathEditor, {
+  existingField,
+  reorderFields,
+  sequentialValueReplace
+} from './XmlMetadataPathEditor'
 
 // Wrap a block-style scheme config in the shared editor contract used by the DIF10 delegate.
 const blockScheme = (config) => (editor, correction) => editor.updateBlockNode(correction, config)
@@ -12,13 +16,6 @@ const blockScheme = (config) => (editor, correction) => editor.updateBlockNode(c
 const leafScheme = (config) => (editor, correction) => editor.updateLeafNode(correction, config)
 // Wrap a scalar/root-field scheme config in the shared editor contract used by the DIF10 delegate.
 const scalarScheme = (config) => (editor, correction) => editor.updateScalarNode(correction, config)
-
-// Keyword replacements are not requests to add optional descriptive names. The shared
-// XML setter appends missing children, which can put Long_Name after Instrument (or
-// other later siblings) and violate DIF10's sequence. Only update names already present.
-const existingField = (fieldPath) => ({ editor, targetNode }) => (
-  Boolean(editor.getNestedElement(targetNode, fieldPath))
-)
 
 /**
  * DIF10 scheme configuration for the shared XML path editor.
@@ -67,7 +64,8 @@ export const DIF10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       DIF10_FIELDS.sciencekeywords,
       CONTROLLED_SCIENCE_KEYWORD_FIELDS
-    )
+    ),
+    afterReplace: reorderFields([...DIF10_FIELDS.sciencekeywords, 'Detailed_Variable'])
   }),
   locations: blockScheme({
     nodeXPath: '//DIF/Location',
@@ -80,7 +78,8 @@ export const DIF10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       DIF10_FIELDS.locations,
       CONTROLLED_LOCATION_KEYWORD_FIELDS
-    )
+    ),
+    afterReplace: reorderFields([...DIF10_FIELDS.locations, 'Detailed_Location'])
   }),
   chronounits: blockScheme({
     nodeXPath: '//DIF/Temporal_Coverage/Paleo_DateTime/Chronostratigraphic_Unit',
@@ -91,7 +90,8 @@ export const DIF10_SCHEME_EDITORS = {
     replace: sequentialValueReplace(
       DIF10_FIELDS.chronounits,
       CSV_FIELDS.chronounits
-    )
+    ),
+    afterReplace: reorderFields(DIF10_FIELDS.chronounits)
   }),
   platforms: blockScheme({
     // The platform CSV Category maps to the native DIF10 <Type> field.

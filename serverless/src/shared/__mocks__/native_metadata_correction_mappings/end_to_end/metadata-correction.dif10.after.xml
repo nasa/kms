@@ -15,6 +15,15 @@
     </Personnel>
     <Science_Keywords>
         <Category>EARTH SCIENCE</Category>
+        <Topic>ATMOSPHERE</Topic>
+        <Term>ATMOSPHERIC WATER VAPOR</Term>
+        <Variable_Level_1>WATER VAPOR INDICATORS</Variable_Level_1>
+        <Variable_Level_2>WATER VAPOR</Variable_Level_2>
+        <!-- Provider-specific observation -->
+        <Detailed_Variable>Water vapor at 2 m</Detailed_Variable>
+    </Science_Keywords>
+    <Science_Keywords>
+        <Category>EARTH SCIENCE</Category>
         <Topic>OCEANS</Topic>
         <Term>MARINE SEDIMENTS_CHANGED</Term>
     </Science_Keywords>
@@ -66,6 +75,11 @@
                 <Eon>PHANEROZOIC</Eon>
                 <Era>CENOZOIC</Era>
                 <Period>QUATERNARY</Period>
+            </Chronostratigraphic_Unit>
+            <Chronostratigraphic_Unit>
+                <Eon>PHANEROZOIC</Eon>
+                <Era>CENOZOIC</Era>
+                <Period>QUATERNARY</Period>
                 <Epoch>HOLOCENE_CHANGED</Epoch>
             </Chronostratigraphic_Unit><Chronostratigraphic_Unit>
                 <Eon>PHANEROZOIC</Eon>
@@ -86,6 +100,12 @@
         <Location_Category>CONTINENT</Location_Category>
         <Location_Type>ANTARCTICA</Location_Type>
         <Detailed_Location>MCMURDO SOUND_SHOULD_DELETE</Detailed_Location>
+    </Location>
+    <Location>
+        <Location_Category>CONTINENT</Location_Category>
+        <Location_Type>NORTH AMERICA</Location_Type>
+        <Location_Subregion1>CANADA</Location_Subregion1>
+        <Detailed_Location>Field station</Detailed_Location>
     </Location>
     <Location>
         <Location_Category>GEOGRAPHIC REGION</Location_Category>

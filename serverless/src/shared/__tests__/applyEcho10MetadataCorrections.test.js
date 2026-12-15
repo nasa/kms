@@ -2252,6 +2252,35 @@ const mockEcho10WithProviders = `<Collection>
 </Collection>`
 
 describe('when applying provider ECHO10 corrections', () => {
+  test('should insert a missing organization name before existing contact details', async () => {
+    const metadataPayload = `<Collection><Contacts><Contact>
+      <Role>ARCHIVER</Role>
+      <Instructions>Email first</Instructions>
+      <OrganizationEmails><Email>test@example.org</Email></OrganizationEmails>
+    </Contact></Contacts></Collection>`
+    const { correctedMetadata } = await applyEcho10MetadataCorrections({
+      metadataPayload,
+      corrections: [{
+        scheme: 'providers',
+        action: 'replace',
+        oldKeywordObject: {
+          BucketLevel0: 'ARCHIVER',
+          ShortName: ''
+        },
+        newKeywordObject: {
+          BucketLevel0: 'ARCHIVER',
+          ShortName: 'NSIDC'
+        }
+      }]
+    })
+
+    expect(correctedMetadata).toContain(metadataPayload.replace(
+      '</Instructions>',
+      `</Instructions>
+      <OrganizationName>NSIDC</OrganizationName>`
+    ))
+  })
+
   test('should update the short name for COMMERCIAL only', async () => {
     const result = await applyEcho10MetadataCorrections({
       collectionConceptId: 'C1',

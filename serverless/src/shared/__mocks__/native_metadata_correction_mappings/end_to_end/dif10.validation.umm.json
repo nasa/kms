@@ -2,11 +2,23 @@
   "ScienceKeywords": [
     {
       "Category": "EARTH SCIENCE",
+      "Topic": "ATMOSPHERE",
+      "Term": "ATMOSPHERIC WATER VAPOR",
+      "VariableLevel1": "WATER VAPOR",
+      "DetailedVariable": "Water vapor at 2 m"
+    },
+    {
+      "Category": "EARTH SCIENCE",
       "Topic": "OCEANS",
       "Term": "MARINE SEDIMENTS"
     }
   ],
   "LocationKeywords": [
+    {
+      "Category": "CONTINENT",
+      "Type": "NORTH AMERICA",
+      "DetailedLocation": "Field station"
+    },
     {
       "Category": "GEOGRAPHIC REGION",
       "Type": "POLAR",
@@ -16,6 +28,10 @@
   "PaleoTemporalCoverages": [
     {
       "ChronostratigraphicUnits": [
+        {
+          "Eon": "PHANEROZOIC",
+          "Period": "QUATERNARY"
+        },
         {
           "Eon": "PHANEROZOIC",
           "Era": "CENOZOIC",

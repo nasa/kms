@@ -4,6 +4,26 @@
   "source": "local-smoke",
   "corrections": [
     {
+      "scheme": "sciencekeywords",
+      "action": "replace",
+      "oldKeywordObject": {
+        "Category": "EARTH SCIENCE",
+        "Topic": "ATMOSPHERE",
+        "Term": "ATMOSPHERIC ELECTRICITY",
+        "VariableLevel1": "",
+        "VariableLevel2": "",
+        "VariableLevel3": ""
+      },
+      "newKeywordObject": {
+        "Category": "EARTH SCIENCE",
+        "Topic": "ATMOSPHERE",
+        "Term": "ATMOSPHERIC ELECTRICITY",
+        "VariableLevel1": "LIGHTNING",
+        "VariableLevel2": "",
+        "VariableLevel3": ""
+      }
+    },
+    {
       "scheme": "locations",
       "action": "replace",
       "oldKeywordObject": {

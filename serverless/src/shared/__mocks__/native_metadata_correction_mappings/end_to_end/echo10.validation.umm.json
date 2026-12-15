@@ -2,6 +2,12 @@
   "ScienceKeywords": [
     {
       "Category": "EARTH SCIENCE",
+      "Topic": "ATMOSPHERE",
+      "Term": "ATMOSPHERIC ELECTRICITY",
+      "DetailedVariable": "Local observations"
+    },
+    {
+      "Category": "EARTH SCIENCE",
       "Topic": "TERRESTRIAL HYDROSPHERE",
       "Term": "SNOW/ICE",
       "VariableLevel1": "SNOW WATER EQUIVALENT",
@@ -44,16 +50,14 @@
       "LongName": "Earth Observing System, Terra (AM-1)_SHOULD_DELETE",
       "Instruments": [
         {
-          "ShortName": "AMSR-E",
-          "LongName": "Advanced Microwave Scanning Radiometer-EOS"
+          "ShortName": "AMSR-E"
         }
       ]
     }
   ],
   "Projects": [
     {
-      "ShortName": "AMSRICE06",
-      "LongName": "Advanced Microwave Scanning Radiometer Sea Ice Product Validation"
+      "ShortName": "AMSRICE06"
     }
   ],
   "DataCenters": [
