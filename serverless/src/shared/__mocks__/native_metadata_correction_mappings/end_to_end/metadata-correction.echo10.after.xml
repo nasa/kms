@@ -287,7 +287,6 @@
             <Instruments>
                 <Instrument>
                     <ShortName>AMSR-E_CHANGED</ShortName>
-                    <LongName>Advanced Microwave Scanning Radiometer-EOS_CHANGED</LongName>
                     <Technique>Broadband scanning radiometry</Technique>
                     <NumberOfSensors>1</NumberOfSensors>
                 </Instrument>
@@ -435,7 +434,6 @@
     <Campaigns>
         <Campaign>
             <ShortName>AMSRICE06_CHANGED</ShortName>
-            <LongName>Advanced Microwave Scanning Radiometer Sea Ice Product Validation_CHANGED</LongName>
             <StartDate>2000-01-01T00:00:00.000Z</StartDate>
             <EndDate>2018-01-01T00:00:00.000Z</EndDate>
         </Campaign><Campaign>

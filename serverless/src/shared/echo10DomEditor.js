@@ -4,6 +4,7 @@ import {
   ECHO10_FIELDS
 } from './redis-path-store/helpers/constants'
 import XmlMetadataPathEditor, {
+  existingField,
   reorderFields,
   sequentialValueReplace
 } from './XmlMetadataPathEditor'
@@ -215,21 +216,14 @@ export const ECHO10_SCHEME_EDITORS = {
       {
         // XML field to write to
         fieldPath: ECHO10_FIELDS.longName,
+        condition: existingField(ECHO10_FIELDS.longName),
         source: {
           // Correction param to read from
           type: 'param',
           key: 'newLongName'
         }
       }
-    ],
-    afterReplace: reorderFields([
-      'LongName',
-      'Technique',
-      'NumberOfSensors',
-      'Characteristics',
-      'Sensors',
-      'OperationModes'
-    ])
+    ]
   }),
   projects: blockScheme({
     nodeXPath: '//Collection/Campaigns/Campaign',
@@ -253,14 +247,14 @@ export const ECHO10_SCHEME_EDITORS = {
       {
         // XML field to write to
         fieldPath: ECHO10_FIELDS.longName,
+        condition: existingField(ECHO10_FIELDS.longName),
         source: {
           // Correction param to read from
           type: 'param',
           key: 'newLongName'
         }
       }
-    ],
-    afterReplace: reorderFields(['LongName', 'StartDate', 'EndDate'])
+    ]
   }),
   providers: blockScheme({
     nodeXPath: '//Collection/Contacts/Contact',

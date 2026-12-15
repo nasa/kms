@@ -81,6 +81,11 @@ export const sequentialValueReplace = (fieldPaths, valueKeys = fieldPaths) => fi
   })
 )
 
+// Update optional names only when the element exists, even if its text is empty.
+export const existingField = (fieldPath) => ({ editor, targetNode }) => (
+  Boolean(editor.getNestedElement(targetNode, fieldPath))
+)
+
 // The XML setter appends missing fields. Move only out-of-order fields,
 // leaving existing siblings and their leading comments/whitespace together.
 export const reorderFields = (fieldOrder) => (editor, node) => {
