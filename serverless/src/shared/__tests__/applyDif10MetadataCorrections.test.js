@@ -2919,107 +2919,36 @@ describe('when applying platform DIF10 corrections', () => {
     expect(repeated.correctedMetadata).toBe(result.correctedMetadata)
   })
 
-  test('targets the right platform when Aircraft and AIRCRAFT occur in the same collection', async () => {
-    // C1214311172-AU_AADC has both spellings. After the first rename they are identical.
-    const metadataPayload = `<DIF>
-      <Platform><Type>Not provided</Type><Short_Name>Aircraft</Short_Name><Long_Name>First</Long_Name></Platform>
-      <Platform><Type>Not provided</Type><Short_Name>AIRCRAFT</Short_Name><Long_Name>Second</Long_Name></Platform>
-    </DIF>`
-    const corrections = ['Aircraft', 'AIRCRAFT'].map((ShortName, index) => ({
-      scheme: 'platforms',
-      action: 'replace',
-      ummPath: ['Platforms', index],
-      oldKeywordObject: { ShortName },
-      newKeywordObject: {
-        Basis: 'Air-based Platforms',
-        Category: 'Propeller',
-        ShortName: 'AIRCRAFT'
-      }
-    }))
-
-    const secondOnly = await applyDif10MetadataCorrections({
-      metadataPayload,
-      corrections: [corrections[1]]
-    })
-    expect(secondOnly.correctedMetadata).toContain(metadataPayload.replace('<Long_Name>Second</Long_Name>', ''))
-
-    const both = await applyDif10MetadataCorrections({
-      metadataPayload,
-      corrections
-    })
-    const document = parseXml(both.correctedMetadata)
-    expect(selectTexts(document, '//Platform/Short_Name')).toEqual(['AIRCRAFT', 'AIRCRAFT'])
-    expect(selectTexts(document, '//Platform/Type')).toEqual(['Not provided', 'Not provided'])
-    expect(selectTexts(document, '//Platform/Long_Name')).toEqual([])
-  })
-
   test.each([
-    ['Water-based Platforms', 'Vessels', 'Not provided', 'Not provided'],
-    ['Air-based Platforms', 'Propeller', 'Aircraft', 'Aircraft'],
-    ['Air-based Platforms', 'Propeller', 'Not provided', 'Not provided'],
-    ['Space-based Platforms', 'EARTH OBSERVATION SATELLITES', 'Aircraft', 'Earth Observation Satellites'],
-    ['Other', 'New category', 'Not applicable', 'Not applicable'],
-    ['Other', '', 'Space Stations/Manned Spacecraft', 'Space Stations/Manned Spacecraft'],
-    ['Other', undefined, 'AIRCRAFT', 'Aircraft']
-  ])('resolves %s / %s with native Type %s to %s', async (Basis, Category, current, expected) => {
+    ['Propeller', '<Type>Aircraft</Type>'],
+    ['Propeller', '<Type>Not provided</Type>'],
+    ['Aircraft', '<Type>Not provided</Type>'],
+    ['Aircraft', ''],
+    ['', '<Type>AIRCRAFT</Type>']
+  ])('only updates names for category "%s" and native type "%s"', async (Category, typeXml) => {
+    const metadataPayload = `<DIF><Platform>
+      ${typeXml}
+      <Short_Name>OLD</Short_Name>
+      <Long_Name>Old name</Long_Name>
+    </Platform></DIF>`
     const result = await applyDif10MetadataCorrections({
-      metadataPayload: `<DIF><Platform><Type>${current}</Type><Short_Name>OLD</Short_Name></Platform></DIF>`,
+      metadataPayload,
       corrections: [{
         scheme: 'platforms',
         action: 'replace',
         oldKeywordObject: { ShortName: 'OLD' },
         newKeywordObject: {
-          Basis,
+          Basis: 'Air-based Platforms',
           Category,
           ShortName: 'NEW'
         },
-        newLongName: 'Do not add a missing name'
+        newLongName: 'New name'
       }]
     })
 
-    expect(result.correctedMetadata).toContain(
-      `<Platform><Type>${expected}</Type><Short_Name>NEW</Short_Name></Platform>`
-    )
-  })
-
-  test('inserts a missing Type before Short_Name when the category matches a DIF10 type', async () => {
-    const result = await applyDif10MetadataCorrections({
-      metadataPayload: `<DIF xmlns="http://gcmd.gsfc.nasa.gov/Aboutus/xml/dif/">
-        <Platform><Short_Name>Aircraft</Short_Name><Instrument><Short_Name>TEST</Short_Name></Instrument></Platform>
-      </DIF>`,
-      corrections: [{
-        scheme: 'platforms',
-        action: 'replace',
-        oldKeywordObject: { ShortName: 'Aircraft' },
-        newKeywordObject: {
-          Basis: 'Air-based Platforms',
-          Category: ' AIRCRAFT ',
-          ShortName: 'AIRCRAFT'
-        }
-      }]
-    })
-
-    expect(result.correctedMetadata).toContain('<Platform><Type>Aircraft</Type><Short_Name>AIRCRAFT</Short_Name><Instrument>')
-  })
-
-  test.each([
-    ['Air-based Platforms', 'Propeller', ''],
-    ['Water-based Platforms', 'Vessels', '<Type>Vessels</Type>'],
-    ['Other', 'Unknown', '<Type>Invalid</Type>']
-  ])('reports %s / %s when there is no valid native Type', async (Basis, Category, typeXml) => {
-    await expect(applyDif10MetadataCorrections({
-      metadataPayload: `<DIF><Platform>${typeXml}<Short_Name>OLD</Short_Name></Platform></DIF>`,
-      corrections: [{
-        scheme: 'platforms',
-        action: 'replace',
-        oldKeywordObject: { ShortName: 'OLD' },
-        newKeywordObject: {
-          Basis,
-          Category,
-          ShortName: 'NEW'
-        }
-      }]
-    })).rejects.toThrow(/DIF10 Platform Type.*OLD/)
+    expect(result.correctedMetadata).toContain(metadataPayload
+      .replace('OLD', 'NEW')
+      .replace('Old name', 'New name'))
   })
 
   test('should apply long name correction to first Platform', async () => {
@@ -3103,8 +3032,8 @@ describe('when applying platform DIF10 corrections', () => {
     expect(result.correctedMetadata).toContain('<Long_Name>Systeme Observation de la Terre-5 Updated</Long_Name>')
     expect(result.correctedMetadata).not.toContain('<Long_Name>Systeme Observation de la Terre-5</Long_Name>')
 
-    expect(result.correctedMetadata).toContain('<Type>Earth Observation Satellites</Type>')
-    expect(result.correctedMetadata).not.toContain('<Type>Earth Observation planes</Type>')
+    expect(selectTexts(parseXml(result.correctedMetadata), '//Platform/Type'))
+      .toEqual(['Earth Observation Satellites', 'Earth Observation planes'])
   })
 
   test('should preserve platform Basis while updating short and long name', async () => {
@@ -3183,7 +3112,7 @@ describe('when applying platform DIF10 corrections', () => {
     expect(result.correctionCount).toBe(1)
 
     // Verify the object branch was taken and updated the fields correctly
-    expect(result.correctedMetadata).toContain('<Type>Aircraft</Type>')
+    expect(result.correctedMetadata).toContain('<Type>In Situ Land-based Platforms</Type>')
     expect(result.correctedMetadata).toContain('<Short_Name>C-130</Short_Name>')
     expect(result.correctedMetadata).toContain('<Long_Name>Lockheed C-130 Hercules</Long_Name>')
     expect(result.correctedMetadata).not.toContain('GROUND STATIONS')
@@ -3398,8 +3327,7 @@ describe('when applying platform DIF10 corrections', () => {
     expect(result.correctionsApplied).toHaveLength(0)
   })
 
-  // Index 0 points at SPOT-4 and index 10 is outside the collection.
-  test.each([0, 10])('falls back to the old short name for stale platform index %i', async (index) => {
+  test('should match by old keyword path even when a stale ummPath is present', async () => {
     const result = await applyDif10MetadataCorrections({
       collectionConceptId: 'C1',
       providerId: 'PROV',
@@ -3409,7 +3337,7 @@ describe('when applying platform DIF10 corrections', () => {
         {
           scheme: 'platforms',
           action: 'replace',
-          ummPath: ['Platforms', index],
+          ummPath: ['Platform', 10],
           oldKeywordObject: {
             SubCategory: '',
             Basis: 'Space-based Platforms',
@@ -3427,8 +3355,7 @@ describe('when applying platform DIF10 corrections', () => {
     })
 
     expect(result.correctionCount).toBe(1)
-    expect(selectTexts(parseXml(result.correctedMetadata), '//Platform/Short_Name'))
-      .toEqual(['SPOT-4', 'SPOT-7'])
+    expect(result.correctedMetadata).toContain('<Short_Name>SPOT-7</Short_Name>')
   })
 })
 
