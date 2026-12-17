@@ -94,22 +94,13 @@ export const DIF10_SCHEME_EDITORS = {
     afterReplace: reorderFields(DIF10_FIELDS.chronounits)
   }),
   platforms: blockScheme({
-    // The platform CSV Category maps to the native DIF10 <Type> field.
+    // DIF10 Type is the provider's classification. KMS validates the platform by short name.
     nodeXPath: '//DIF/Platform',
     find: {
       fieldPaths: [DIF10_FIELDS.shortName],
       valueKeys: [CSV_FIELDS.shortName]
     },
     replace: [
-      {
-        // XML field to write to
-        fieldPath: DIF10_FIELDS.platformType,
-        source: {
-          // Key from newKeywordObject to read from
-          type: 'value',
-          key: CSV_FIELDS.category
-        }
-      },
       {
         // XML field to write to
         fieldPath: DIF10_FIELDS.shortName,

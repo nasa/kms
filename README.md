@@ -349,29 +349,25 @@ platforms: blockScheme({
   },
   replace: [
     {
-      fieldPath: 'Type',
-      source: { type: 'value', key: 'Type' }
-    },
-    {
       fieldPath: 'Short_Name',
       source: { type: 'value', key: 'ShortName' }
     },
     {
       fieldPath: 'Long_Name',
+      condition: existingField('Long_Name'),
       source: { type: 'param', key: 'newLongName' }
     }
   ]
 })
 ```
 
-That reads as:
+The editor matches a platform by its old `Short_Name` and updates the name. It updates an existing
+`Long_Name` when a replacement is supplied and removes it when the replacement is empty or omitted.
+It leaves a missing `Long_Name` absent.
 
-- search all `<Platform>` nodes
-- match the one whose current `Short_Name` matches `oldKeywordObject.ShortName`
-- on replace, write:
-  - `newKeywordObject.Type` into `<Type>`
-  - `newKeywordObject.ShortName` into `<Short_Name>`
-  - `newLongName` into `<Long_Name>`
+Platform corrections leave the provider's DIF10 `Type` unchanged. KMS categories and DIF10 types
+classify platforms differently. For example, correcting `SHIPS` to `Ships` keeps the original
+`In Situ Ocean-based Platforms` type even though the KMS category is `Vessels`.
 
 ### Writing A New Config For Another XML Format
 

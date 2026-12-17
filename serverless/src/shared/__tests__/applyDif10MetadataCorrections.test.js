@@ -2958,6 +2958,82 @@ const mockDif10WithPlatformBasis = `<DIF>
 </DIF>`
 
 describe('when applying platform DIF10 corrections', () => {
+  test('corrects Ships and the ISO topic without changing the ocean type or unrelated XML', async () => {
+    const metadataPayload = `<?xml version="1.0" encoding="UTF-8"?>
+<DIF xmlns="http://gcmd.gsfc.nasa.gov/Aboutus/xml/dif/">
+  <ISO_Topic_Category>Oceans</ISO_Topic_Category>
+  <Platform>
+    <Type>In Situ Ocean-based Platforms</Type>
+    <Short_Name>SHIPS</Short_Name><Long_Name>SHIPS</Long_Name>
+    <Instrument><Short_Name>SONAR</Short_Name><Long_Name>Sonar</Long_Name></Instrument>
+  </Platform>
+  <Platform><Type>Aircraft</Type><Short_Name>C-130</Short_Name></Platform>
+</DIF>`
+    const corrections = [{
+      scheme: 'isotopiccategory',
+      action: 'replace',
+      oldKeywordObject: { ISOTopicCategory: 'Oceans' },
+      newKeywordObject: { ISOTopicCategory: 'OCEANS' }
+    }, {
+      scheme: 'platforms',
+      action: 'replace',
+      oldKeywordObject: { ShortName: 'SHIPS' },
+      newKeywordObject: {
+        Basis: 'Water-based Platforms',
+        Category: 'Vessels',
+        SubCategory: 'Surface',
+        ShortName: 'Ships'
+      }
+    }]
+    const result = await applyDif10MetadataCorrections({
+      metadataPayload,
+      corrections
+    })
+
+    expect(result.correctionCount).toBe(2)
+    expect(result.correctedMetadata).toBe(metadataPayload
+      .replace('Oceans', 'OCEANS')
+      .replace('<Short_Name>SHIPS</Short_Name><Long_Name>SHIPS</Long_Name>', '<Short_Name>Ships</Short_Name>'))
+
+    const repeated = await applyDif10MetadataCorrections({
+      metadataPayload: result.correctedMetadata,
+      corrections
+    })
+    expect(repeated.correctedMetadata).toBe(result.correctedMetadata)
+  })
+
+  test.each([
+    ['Propeller', '<Type>Aircraft</Type>'],
+    ['Propeller', '<Type>Not provided</Type>'],
+    ['Aircraft', '<Type>Not provided</Type>'],
+    ['Aircraft', ''],
+    ['', '<Type>AIRCRAFT</Type>']
+  ])('only updates names for category "%s" and native type "%s"', async (Category, typeXml) => {
+    const metadataPayload = `<DIF><Platform>
+      ${typeXml}
+      <Short_Name>OLD</Short_Name>
+      <Long_Name>Old name</Long_Name>
+    </Platform></DIF>`
+    const result = await applyDif10MetadataCorrections({
+      metadataPayload,
+      corrections: [{
+        scheme: 'platforms',
+        action: 'replace',
+        oldKeywordObject: { ShortName: 'OLD' },
+        newKeywordObject: {
+          Basis: 'Air-based Platforms',
+          Category,
+          ShortName: 'NEW'
+        },
+        newLongName: 'New name'
+      }]
+    })
+
+    expect(result.correctedMetadata).toContain(metadataPayload
+      .replace('OLD', 'NEW')
+      .replace('Old name', 'New name'))
+  })
+
   test('should apply long name correction to first Platform', async () => {
     const result = await applyDif10MetadataCorrections({
       collectionConceptId: 'C1',
@@ -3039,8 +3115,8 @@ describe('when applying platform DIF10 corrections', () => {
     expect(result.correctedMetadata).toContain('<Long_Name>Systeme Observation de la Terre-5 Updated</Long_Name>')
     expect(result.correctedMetadata).not.toContain('<Long_Name>Systeme Observation de la Terre-5</Long_Name>')
 
-    expect(result.correctedMetadata).toContain('<Type>Earth Observation Satellites</Type>')
-    expect(result.correctedMetadata).not.toContain('<Type>Earth Observation planes</Type>')
+    expect(selectTexts(parseXml(result.correctedMetadata), '//Platform/Type'))
+      .toEqual(['Earth Observation Satellites', 'Earth Observation planes'])
   })
 
   test('should preserve platform Basis while updating short and long name', async () => {
@@ -3119,7 +3195,7 @@ describe('when applying platform DIF10 corrections', () => {
     expect(result.correctionCount).toBe(1)
 
     // Verify the object branch was taken and updated the fields correctly
-    expect(result.correctedMetadata).toContain('<Type>Aircraft</Type>')
+    expect(result.correctedMetadata).toContain('<Type>In Situ Land-based Platforms</Type>')
     expect(result.correctedMetadata).toContain('<Short_Name>C-130</Short_Name>')
     expect(result.correctedMetadata).toContain('<Long_Name>Lockheed C-130 Hercules</Long_Name>')
     expect(result.correctedMetadata).not.toContain('GROUND STATIONS')
